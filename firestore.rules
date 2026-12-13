@@ -1,8 +1,11 @@
+// Javed Traders rule. If this Firebase project already has rules for another app,
+// do NOT delete them: paste only the "match /jt_users/..." block below inside the
+// existing "match /databases/{database}/documents { ... }" section.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in account can read and write only its own records.
-    match /users/{uid}/{document=**} {
+    // Javed Traders: each signed-in account can read and write only its own records.
+    match /jt_users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }

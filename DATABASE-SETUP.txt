@@ -3,15 +3,25 @@ JAVED TRADERS - ONLINE DATABASE SETUP (Firebase, free)
 Do this once on a computer. It takes about 10 minutes.
 
 1. Open https://console.firebase.google.com and sign in with your Gmail.
-2. Click "Create a project". Name it javed-traders. You can switch Google Analytics off.
-3. Click "Build" > "Authentication" > "Get started". Under "Sign-in method",
-   click "Email/Password", switch it ON (only the first switch) and Save.
-4. Click "Build" > "Firestore Database" > "Create database".
-   Location: pick asia-south1 (Mumbai) or the nearest one. Start in "production mode".
-5. In Firestore, open the "Rules" tab. Delete everything there, paste the text
-   from the file firestore.rules (in this repository) and click "Publish".
+2. Open your existing project (subtle-operation-tpd8p). Your account has reached its
+   project limit, so Javed Traders shares this project. Its records are kept in a
+   separate area called "jt_users", so they do not mix with your other app.
+3. Click "Build" > "Authentication". Under "Sign-in method", make sure
+   "Email/Password" is ON (only the first switch). If it is already on, skip this.
+4. Click "Build" > "Firestore Database". If it says "Create database", create it
+   (location asia-south1 or the nearest one, "production mode"). If a database
+   already exists, skip this.
+5. In Firestore, open the "Rules" tab.
+   - If it is empty or new: replace it with the text of firestore.rules and Publish.
+   - If it already has rules for your other app: DO NOT delete them. Add only these
+     lines just before the last two closing brackets } }, then Publish:
+       match /jt_users/{uid}/{document=**} {
+         allow read, write: if request.auth != null && request.auth.uid == uid;
+       }
+     If you are unsure, send Claude a screenshot of the Rules tab first.
 6. Click the gear icon next to "Project Overview" > "Project settings".
-   At the bottom under "Your apps", click the web icon </>.
+   At the bottom under "Your apps", click "Add app" and then the web icon </>.
+   (If a web app is already listed, you can use its config instead.)
    App nickname: javed-traders. Do NOT tick Firebase Hosting. Click "Register app".
 7. Firebase shows a block of code with "const firebaseConfig = { apiKey: ... }".
    Copy that whole block and send it to Claude. Claude puts it in firebase-config.js.

@@ -221,7 +221,7 @@ const CLOUD=window.JT_FIREBASE&&window.JT_FIREBASE.apiKey?window.JT_FIREBASE:nul
 const LOCALONLY=['lastBackup','lastAlert'];
 let fdb=null,uid=null,userEmail='',cloud=CLOUD?'starting':'off',subs=[],cloudErr='';
 const clean=o=>JSON.parse(JSON.stringify(o));
-const uref=()=>fdb.collection('users').doc(uid);
+const uref=()=>fdb.collection('jt_users').doc(uid);
 function cloudPut(col,row){if(!uid)return;const {id,...d}=row;uref().collection(col).doc(id).set(clean(d)).catch(cloudFail)}
 function cloudDel(col,id){if(!uid)return;uref().collection(col).doc(id).delete().catch(cloudFail)}
 function cloudSettings(){if(!uid)return;const d={...S.settings};LOCALONLY.forEach(k=>delete d[k]);uref().collection('meta').doc('settings').set(clean(d)).catch(cloudFail)}
