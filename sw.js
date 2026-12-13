@@ -1,6 +1,6 @@
 // Javed Traders service worker: keeps the app working without internet.
-const VERSION = 'jt-v2';
-const CORE = ['./', './index.html', './order.html', './manifest.webmanifest',
+const VERSION = 'jt-v3';
+const CORE = ['./', './index.html', './order.html', './manifest.webmanifest', './firebase-config.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // Fonts: use the saved copy first, fetch once and keep it.
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || (url.hostname === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/firebase@'))) {
     e.respondWith(caches.open(VERSION).then(c => c.match(req).then(hit => hit ||
       fetch(req).then(res => { c.put(req, res.clone()); return res; }))));
     return;

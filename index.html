@@ -132,7 +132,7 @@ textarea.ur{direction:rtl;font-family:"Noto Nastaliq Urdu",serif;line-height:2}
   <div class="wrap">
     <div class="brand">
       <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#e6f5c8"/><rect x="4" y="4" width="40" height="40" rx="8" fill="#00634f"/><text x="24" y="31" text-anchor="middle" font-family="Inter Tight,Arial,sans-serif" font-weight="700" font-size="19" fill="#fff">JT</text><rect x="13" y="35" width="22" height="3" rx="1.5" fill="#e8b931"/></svg>
-      <div><h1>Javed Traders</h1><small>Wholesale buying, retail selling</small></div>
+      <div><h1>Javed Traders</h1><small id="cloudline">Wholesale buying, retail selling</small></div>
     </div>
     <nav id="nav"></nav>
   </div>
@@ -140,11 +140,12 @@ textarea.ur{direction:rtl;font-family:"Noto Nastaliq Urdu",serif;line-height:2}
 <main class="pad"><div class="wrap" id="view"><p class="muted">Loading your records…</p></div></main>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet"></div></div>
 
+<script src="firebase-config.js"></script>
 <script>
 {
 const COLS=['products','suppliers','customers','purchases','sales','payments'];
 const S={products:[],suppliers:[],customers:[],purchases:[],sales:[],payments:[],settings:{}};
-const TABS=[['home','Overview'],['sales','Sales'],['buy','Purchases'],['products','Products'],['customers','Customers'],['suppliers','Suppliers'],['orders','Order link'],['reports','Reports'],['settings','Settings']];
+const TABS=[['home','Overview'],['sales','Sales & invoices'],['buy','Purchases'],['products','Products'],['customers','Customers'],['suppliers','Suppliers'],['orders','Order link'],['reports','Reports'],['settings','Settings']];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const DEF_TERMS='شرائط و ضوابط\n۱۔ یہ مال ادھار (کریڈٹ) پر فروخت کیا گیا ہے۔\n۲۔ بل کی مکمل ادائیگی بل کی تاریخ سے {days} دن کے اندر کرنا لازمی ہے۔\n۳۔ پہلی خریداری پر ضمانت کے طور پر ایک چیک جمع کروانا ضروری ہے۔';
 const DEF={name:'Javed Traders',currency:'Rs',phone:'0312-2873308',whatsapp:'923122873308',address:'',days:10,terms:DEF_TERMS,footer:'Thank you for your business.'};
@@ -215,9 +216,61 @@ function persist(){
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){COLS.forEach(k=>S[k]=Array.isArray(d[k])?d[k]:[]);S.settings=d.settings||{}}}catch(x){}
 }
-async function save(col,id,data){const a=S[col],i=a.findIndex(x=>x.id===id);const row={id,...data};i<0?a.push(row):a[i]=row;if(!persist())throw{};render()}
-async function remove(col,id){S[col]=S[col].filter(x=>x.id!==id);persist();render()}
-async function saveSettings(d){S.settings=d;persist();render()}
+/* ---------- online database (Firebase) ---------- */
+const CLOUD=window.JT_FIREBASE&&window.JT_FIREBASE.apiKey?window.JT_FIREBASE:null;
+const LOCALONLY=['lastBackup','lastAlert'];
+let fdb=null,uid=null,userEmail='',cloud=CLOUD?'starting':'off',subs=[],cloudErr='';
+const clean=o=>JSON.parse(JSON.stringify(o));
+const uref=()=>fdb.collection('users').doc(uid);
+function cloudPut(col,row){if(!uid)return;const {id,...d}=row;uref().collection(col).doc(id).set(clean(d)).catch(cloudFail)}
+function cloudDel(col,id){if(!uid)return;uref().collection(col).doc(id).delete().catch(cloudFail)}
+function cloudSettings(){if(!uid)return;const d={...S.settings};LOCALONLY.forEach(k=>delete d[k]);uref().collection('meta').doc('settings').set(clean(d)).catch(cloudFail)}
+function cloudFail(e){cloudErr=(e&&e.code)||'error';render()}
+function loadScript(src){return new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)})}
+async function cloudStart(){
+  if(!CLOUD)return;
+  try{const V='https://cdn.jsdelivr.net/npm/firebase@10.14.1/';
+    await loadScript(V+'firebase-app-compat.js');await Promise.all([loadScript(V+'firebase-auth-compat.js'),loadScript(V+'firebase-firestore-compat.js')]);}
+  catch(x){cloud='nolib';render();return}
+  firebase.initializeApp(CLOUD);fdb=firebase.firestore();
+  try{await fdb.enablePersistence({synchronizeTabs:true})}catch(x){}
+  firebase.auth().onAuthStateChanged(async u=>{
+    subs.forEach(f=>f());subs=[];
+    if(!u){uid=null;cloud='signin';render();return}
+    uid=u.uid;userEmail=u.email||'';cloud='sync';render();
+    try{await firstUpload()}catch(x){cloudFail(x)}
+    COLS.forEach(k=>subs.push(uref().collection(k).onSnapshot(snap=>{S[k]=snap.docs.map(d=>({id:d.id,...d.data()}));gotSnap(snap)},cloudFail)));
+    subs.push(uref().collection('meta').doc('settings').onSnapshot(snap=>{const keep={};LOCALONLY.forEach(k=>{if(S.settings[k]!==undefined)keep[k]=S.settings[k]});S.settings={...(snap.exists?snap.data():{}),...keep};gotSnap(snap)},cloudFail));
+  });
+}
+function gotSnap(snap){cloud=snap.metadata.fromCache?'offline':'on';cloudErr='';persist();render();reopen()}
+/* the first time an account is used, copy what is already on this device into it */
+async function firstUpload(){
+  const meta=await uref().collection('meta').doc('settings').get();
+  if(meta.exists)return;
+  const rows=[];COLS.forEach(k=>S[k].forEach(r=>rows.push([k,r])));
+  for(let i=0;i<rows.length;i+=400){const b=fdb.batch();rows.slice(i,i+400).forEach(([k,r])=>{const {id,...d}=r;b.set(uref().collection(k).doc(id),clean(d))});await b.commit()}
+  const d={...S.settings};LOCALONLY.forEach(k=>delete d[k]);d.created=Date.now();await uref().collection('meta').doc('settings').set(clean(d));
+}
+async function signIn(create){
+  const em=$('#l-email').value.trim(),pw=$('#l-pass').value,e=$('#lerr');e.textContent='';
+  if(!em||pw.length<6){e.textContent='Enter your email and a password of at least 6 letters.';return}
+  try{create?await firebase.auth().createUserWithEmailAndPassword(em,pw):await firebase.auth().signInWithEmailAndPassword(em,pw)}
+  catch(x){const c=x&&x.code||'';e.textContent=c.includes('invalid')||c.includes('wrong-password')||c.includes('user-not-found')?'Email or password is wrong.':c.includes('email-already')?'This email already has an account. Press Sign in.':c.includes('network')?'No internet. Connect and try again.':c.includes('operation-not-allowed')?'Email sign-in is not switched on in Firebase yet.':'Could not sign in ('+c+').'}
+}
+function loginView(){
+  return `<div class="card" style="max-width:460px;margin:24px auto"><h3>Sign in to Javed Traders</h3><p class="muted">Use the same email and password on your phone and computer to see the same records.</p>
+  <form id="f-login"><div style="margin-bottom:10px"><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required></div>
+  <div style="margin-bottom:12px"><label for="l-pass">Password</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+  <div class="btns"><button class="btn pri">Sign in</button><button type="button" class="btn" data-a="signup">Create account (first time only)</button></div><div class="err" id="lerr"></div></form></div>`;
+}
+function cloudLine(){
+  const l=$('#cloudline');if(!l)return;
+  l.textContent={off:'Wholesale buying, retail selling',starting:'Connecting to online database…',signin:'Not signed in',sync:'Syncing…',on:'Online database: saved and synced',offline:'Offline: changes will sync when internet is back',nolib:'Offline: could not reach the online database'}[cloud]+(cloudErr?' (sync problem: '+cloudErr+')':'');
+}
+async function save(col,id,data){const a=S[col],i=a.findIndex(x=>x.id===id);const row={id,...data};i<0?a.push(row):a[i]=row;if(!persist())throw{};cloudPut(col,row);render()}
+async function remove(col,id){S[col]=S[col].filter(x=>x.id!==id);persist();cloudDel(col,id);render()}
+async function saveSettings(d){S.settings=d;persist();cloudSettings();render()}
 
 /* ---------- money maths ---------- */
 function calc(){
@@ -246,6 +299,8 @@ const nextNo=(arr,pre)=>pre+String(arr.reduce((m,x)=>Math.max(m,parseInt(String(
 function render(){
   const D0=dues(),nLate=S.customers.filter(c=>D0[c.id].late.length).length;
   $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?'on':''}">${l}${k==='customers'&&nLate?` <span class="badge">${nLate} late</span>`:''}</button>`).join('');
+  cloudLine();
+  if(cloud==='signin'){$('#view').innerHTML=loginView();return}
   if(mode==='loading')return;
   const c=calc();
   const v={home,sales:salesView,buy:buyView,products,customers:()=>parties('customers',c),suppliers:()=>parties('suppliers',c),orders,reports,settings}[tab]||home;
@@ -299,12 +354,12 @@ function bars(rows){
 }
 function partyName(col,id,fallback){const p=byId(col,id);return p?p.name:(fallback||'Walk-in customer')}
 function saleTable(list){
-  return `<div class="scroll"><table class="stack"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="n">Total</th><th class="n">Still due</th></tr></thead><tbody>${list.map(s=>{const due=num(s.total)-num(s.paid);return `<tr class="click" data-a="view-sale" data-id="${esc(s.id)}"><td data-l="Invoice"><b>${esc(s.no)}</b></td><td data-l="Date">${fdate(s.date)}</td><td data-l="Customer">${esc(partyName('customers',s.customerId))}</td><td data-l="Total" class="n">${money(s.total)}</td><td data-l="Still due" class="n ${due>0.004?'due':'ok'}">${due>0.004?money(due):'Paid'}</td></tr>`}).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="n">Total</th><th class="n">Still due</th><th></th></tr></thead><tbody>${list.map(s=>{const due=num(s.total)-num(s.paid);return `<tr class="click" data-a="view-sale" data-id="${esc(s.id)}"><td data-l="Invoice"><b>${esc(s.no)}</b></td><td data-l="Date">${fdate(s.date)}</td><td data-l="Customer">${esc(partyName('customers',s.customerId))}</td><td data-l="Total" class="n">${money(s.total)}</td><td data-l="Still due" class="n ${due>0.004?'due':'ok'}">${due>0.004?money(due):'Paid'}</td><td><button class="btn sm">View invoice</button></td></tr>`}).join('')}</tbody></table></div>`;
 }
 function salesView(){
   const list=[...S.sales].sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
-  return `<div class="bar"><div><h2>Sales</h2><p>Every sale gets its own invoice. Tap a row to see, download or delete it.</p></div><button class="btn pri" data-a="sale">New sale</button></div>
-  <div class="card">${list.length?saleTable(list):'<div class="empty">No sales yet. Press New sale to make your first invoice.</div>'}</div>`;
+  return `<div class="bar"><div><h2>Sales and invoices</h2><p>Each sale you save makes an invoice. Press View invoice to send it as a picture, save it as a JPG or print it.</p></div><button class="btn pri" data-a="sale">New sale</button></div>
+  <div class="card">${list.length?saleTable(list):'<div class="empty">No invoices yet. Press New sale, choose the customer and products, then Save and make invoice.</div>'}</div>`;
 }
 function buyView(){
   const list=[...S.purchases].sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
@@ -376,7 +431,8 @@ function settings(){
     <div style="margin-bottom:12px"><label for="s-terms">Terms and conditions (printed in Urdu at the bottom)</label><textarea id="s-terms" class="ur">${esc(set('terms'))}</textarea></div>
     <div style="margin-bottom:12px"><label for="s-foot">Thank-you line</label><input id="s-foot" value="${esc(set('footer'))}"></div>
     <button class="btn pri">Save settings</button><div class="err" id="err"></div></form>
-  <div><div class="card"><h3>Late-payment alerts</h3><p class="muted">The Overview page always lists customers who are past their credit time. With phone alerts on, the phone also shows a notice once a day when you open the app.</p>
+  <div><div class="card"><h3>Online database</h3>${CLOUD?(uid?`<p class="muted">Signed in as <b>${esc(userEmail)}</b>. Everything you save goes to the online database, so your phone and computer show the same records. Without internet the app keeps working and sends the changes when you are back online.</p><button class="btn" data-a="signout">Sign out on this device</button>`:'<p class="muted">Not signed in.</p>'):'<p class="muted">Not set up yet. Records are kept only on this device.</p>'}</div>
+  <div class="card"><h3>Late-payment alerts</h3><p class="muted">The Overview page always lists customers who are past their credit time. With phone alerts on, the phone also shows a notice once a day when you open the app.</p>
     <div class="btns">${!('Notification' in window)?'<span class="muted">This browser cannot show phone alerts.</span>':Notification.permission==='granted'?'<span class="tag ok">Phone alerts are on</span><button class="btn sm" data-a="alerts-test">Show alert now</button>':Notification.permission==='denied'?'<span class="muted">Alerts are blocked. Allow notifications for this app in your phone settings.</span>':'<button class="btn pri" data-a="alerts-on">Turn on phone alerts</button>'}</div></div>
   <div class="card"><h3>Backup</h3><p class="muted">Your records are kept only on this phone. Download a backup file regularly and keep it on WhatsApp, Google Drive or email. To move to a new phone, install the app there and restore the file.</p>
     <div class="btns"><button class="btn pri" data-a="backup">Download backup</button><label class="btn" for="restore" style="margin:0">Restore from backup</label></div>
@@ -559,7 +615,7 @@ async function restore(file){
   const e=$('#err2');
   try{const d=JSON.parse(await file.text());if(!d||!Array.isArray(d.products)||!Array.isArray(d.sales))throw 0;
     if(!confirm('Replace everything on this phone with this backup ('+d.sales.length+' sales, '+d.products.length+' products)?'))return;
-    COLS.forEach(k=>S[k]=Array.isArray(d[k])?d[k]:[]);S.settings=d.settings||{};persist();render();$('#err2').textContent='Backup restored.'}
+    COLS.forEach(k=>S[k]=Array.isArray(d[k])?d[k]:[]);S.settings=d.settings||{};persist();if(uid){COLS.forEach(k=>S[k].forEach(r=>cloudPut(k,r)));cloudSettings()}render();$('#err2').textContent='Backup restored.'}
   catch(x){e.textContent='That file is not a Javed Traders backup.'}
 }
 /* ---------- actions ---------- */
@@ -582,6 +638,8 @@ document.addEventListener('click',async e=>{
   else if(a==='print')window.print();
   else if(a==='backup')backup();
   else if(a==='prices')pricesForm();
+  else if(a==='signup')signIn(true);
+  else if(a==='signout'){if(armed!==t){armed=t;t.textContent='Tap again to sign out';return}await firebase.auth().signOut();COLS.forEach(k=>S[k]=[]);S.settings={};persist();tab='home';render()}
   else if(a==='alerts-on')askAlerts();
   else if(a==='alerts-test')notifyLate(true);
   else if(a==='import')importOrder();
@@ -612,9 +670,10 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target.id,val=k=>$('#'+k).value.trim(),err=$('#err');
+  if(f==='f-login'){signIn(false);return}
   if(f==='f-settings'){if(await guarded(()=>saveSettings({...S.settings,name:val('s-name'),currency:val('s-cur')||'Rs',phone:val('s-phone'),whatsapp:val('s-wa').replace(/\D/g,''),address:val('s-addr'),days:num(val('s-days')),terms:$('#s-terms').value.trim(),footer:val('s-foot')})))err.textContent='Saved.';return}
   if(f==='f-product'){const o=ctx.open,old=o.id?byId('products',o.id):null,buy=num(val('p-buy')),sell=num(val('p-sell'));if(await guarded(()=>save('products',o.id||newId(),{name:val('p-name'),unit:val('p-unit'),buy,sell,opening:num(val('p-open')),history:old?withHistory(old,buy,sell):[]})))close();return}
-  if(f==='f-prices'){let n=0;document.querySelectorAll('#f-prices tbody tr').forEach(tr=>{const [b,se]=tr.querySelectorAll('input'),p=byId('products',b.dataset.pid);if(!p)return;const buy=num(b.value),sell=num(se.value);if(buy!==num(p.buy)||sell!==num(p.sell)){p.history=withHistory(p,buy,sell);p.buy=buy;p.sell=sell;n++}});persist();close();render();return}
+  if(f==='f-prices'){let n=0;document.querySelectorAll('#f-prices tbody tr').forEach(tr=>{const [b,se]=tr.querySelectorAll('input'),p=byId('products',b.dataset.pid);if(!p)return;const buy=num(b.value),sell=num(se.value);if(buy!==num(p.buy)||sell!==num(p.sell)){p.history=withHistory(p,buy,sell);p.buy=buy;p.sell=sell;cloudPut('products',p);n++}});persist();close();render();return}
   if(f==='f-party'){const o=ctx.open,pid=o.id||newId();if(await guarded(()=>save(o.col,pid,{...(o.id?byId(o.col,o.id):{}),name:val('c-name'),phone:val('c-phone'),address:val('c-addr'),opening:num(val('c-open')),...(o.col==='customers'?{days:Math.max(0,Math.round(num(val('c-days'))))}:{})})))o.id?ledger(o.col,pid):close();return}
   if(f==='f-pay'){const o=ctx.open,amt=num(val('y-amt'));if(amt<=0){err.textContent='Enter an amount above zero.';return}
     if(await guarded(()=>save('payments',newId(),{kind:o.col==='customers'?'customer':'supplier',partyId:o.id,amount:amt,date:val('y-date'),note:val('y-note')})))ledger(o.col,o.id);return}
@@ -631,10 +690,10 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ---------- boot ---------- */
-load();render();
+load();render();cloudStart();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
+window.addEventListener('storage',e=>{if(e.key===KEY&&!uid){load();render()}});
 setTimeout(()=>notifyLate(false),1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){render();notifyLate(false)}});
 }

@@ -1,0 +1,25 @@
+JAVED TRADERS - ONLINE DATABASE SETUP (Firebase, free)
+======================================================
+Do this once on a computer. It takes about 10 minutes.
+
+1. Open https://console.firebase.google.com and sign in with your Gmail.
+2. Click "Create a project". Name it javed-traders. You can switch Google Analytics off.
+3. Click "Build" > "Authentication" > "Get started". Under "Sign-in method",
+   click "Email/Password", switch it ON (only the first switch) and Save.
+4. Click "Build" > "Firestore Database" > "Create database".
+   Location: pick asia-south1 (Mumbai) or the nearest one. Start in "production mode".
+5. In Firestore, open the "Rules" tab. Delete everything there, paste the text
+   from the file firestore.rules (in this repository) and click "Publish".
+6. Click the gear icon next to "Project Overview" > "Project settings".
+   At the bottom under "Your apps", click the web icon </>.
+   App nickname: javed-traders. Do NOT tick Firebase Hosting. Click "Register app".
+7. Firebase shows a block of code with "const firebaseConfig = { apiKey: ... }".
+   Copy that whole block and send it to Claude. Claude puts it in firebase-config.js.
+   (These values are not secret. The rules from step 5 protect your data.)
+8. Authentication > Settings > Authorized domains > Add domain:  arsal100.github.io
+
+After Claude updates the app:
+- Open the app. It asks you to sign in. The first time, press "Create account".
+  Everything already on that device is copied into the online database.
+- On the other device (PC or second phone), open the app and press "Sign in"
+  with the same email and password. The same records appear.
