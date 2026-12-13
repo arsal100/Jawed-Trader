@@ -1,0 +1,73 @@
+JAVED TRADERS APP - HOW TO PUT IT ON YOUR PHONE
+================================================
+
+What is in this folder
+- index.html ............ the app itself
+- order.html ............ the order form your customers open
+- manifest.webmanifest .. tells the phone the app's name, colours and icon
+- sw.js ................. lets the app open without internet
+- icons/ ................ the app icons
+
+STEP 1. Put the folder online (needed once)
+A phone can only install the app from a secure (https) web address. Two free ways:
+
+ A) GitHub Pages, in your Jawed-Trader repository
+    1. Open https://github.com/arsal100/Jawed-Trader
+    2. Click "Add file" > "Upload files".
+    3. Unzip javed-traders-app.zip. Open the javed-traders-app folder and drag
+       everything INSIDE it (index.html, order.html, sw.js, manifest.webmanifest,
+       HOW-TO-INSTALL.txt and the icons folder) onto the page. Click "Commit changes".
+    4. Click "Settings" > "Pages". Under "Branch" choose "main" and "/ (root)", then Save.
+    5. After 1-2 minutes the app is at https://arsal100.github.io/Jawed-Trader/
+    To update later: upload the new files the same way. They replace the old ones,
+    and your records on the phone stay safe.
+
+ B) Netlify Drop (by yourself, about 2 minutes)
+    1. On a computer, open https://app.netlify.com/drop
+    2. Sign up free, then drag this whole folder onto the page.
+    3. Netlify gives you an address like https://something.netlify.app
+
+STEP 2. Install on your phone
+ Android (Chrome): open the address, tap the three dots menu, then "Install app"
+                   or "Add to Home screen".
+ iPhone (Safari):  open the address, tap the Share button, then "Add to Home Screen".
+ The Javed Traders icon now appears on your home screen and opens like an app,
+ even without internet.
+
+STEP 3. First things to do in the app
+ 1. Settings: check your phone number, address and Urdu terms. Save.
+ 2. Products: add each product with purchase and selling price.
+ 3. Customers and Suppliers: add them, with any old balance. For each customer set
+    the credit time (days to pay). It prints on their invoices.
+ 4. Settings > Turn on phone alerts, so the phone tells you about late payers.
+
+LATE PAYMENTS
+ The Overview page lists customers who are past their credit time, how many days
+ late, and a "Remind on WhatsApp" button with a polite Urdu message.
+ The Customers tab shows a red "late" badge. When you open a new sale for a late
+ customer, the app warns you.
+
+PRICES AND DISCOUNTS
+ Products > Update prices: change many prices at once. Old invoices keep old prices.
+ New sale: give a discount in Rs or in %. It is shown on the invoice.
+
+IMPORTANT: BACKUPS
+ Your records are kept only inside the app on your phone. If the phone is lost,
+ reset, or you clear Chrome's data, they are gone.
+ Go to Settings > Download backup once a week and send the file to yourself on
+ WhatsApp or save it to Google Drive. On a new phone: install the app, then
+ Settings > Restore from backup.
+
+INVOICES
+ After saving a sale the invoice opens.
+ - "Send as picture" opens your phone's share menu: choose WhatsApp and the customer.
+ - "Save JPG" saves the picture to your phone.
+ - "Print" prints it (or saves as PDF) from the phone or computer.
+
+CUSTOMER ORDERS
+ Open "Order link" and tap "Share link" to send it to customers on WhatsApp.
+ They pick products and quantities and press "Send order on WhatsApp".
+ The order arrives on your WhatsApp (0312-2873308).
+ To turn it into a sale: copy the whole message, open Order link in the app,
+ paste it in the box and press "Make sale from order". Check it and save.
+ If you change prices or add products, share the link again.

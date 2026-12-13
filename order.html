@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Order from Javed Traders</title>
+<meta name="theme-color" content="#00463c">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f5,#0d1512);--card:light-dark(#fff,#15211c);--ink:light-dark(#10211b,#e7efe9);--mute:light-dark(#5b6d65,#9fb1a8);--line:light-dark(#dfe6e1,#26352e);--green:#00463c;--green2:light-dark(#00634f,#3fbf98);--field:light-dark(#fff,#0f1915)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding-bottom:110px}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto}
+header{background:var(--green);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:22px}
+.brand{display:flex;gap:14px;align-items:center}
+.brand svg{width:52px;height:52px;flex:none}
+h1{font:700 clamp(26px,5vw,34px)/1.1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+header p{margin:4px 0 0;color:#cfe5dc}
+h2{font:700 20px "Inter Tight",Inter,sans-serif;margin:24px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+input,textarea{width:100%;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.item b{display:block}
+.item span{color:var(--mute);font-size:14px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;cursor:pointer}
+.step input{width:64px;text-align:center;padding:8px 4px}
+.item.on b{color:var(--green2)}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.foot .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.foot b{font:700 22px "Inter Tight",sans-serif;display:block}
+.go{background:#1f9d55;color:#fff;border:0;border-radius:12px;font:600 16px Inter,sans-serif;padding:14px 18px;cursor:pointer;min-height:48px}
+.go:disabled{opacity:.45}
+.err{color:#d9452f;font-size:14px;margin-top:8px;min-height:1.2em}
+.muted{color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="pad"><div class="wrap"><div class="brand">
+<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#e6f5c8"/><rect x="4" y="4" width="40" height="40" rx="8" fill="#00634f"/><text x="24" y="31" text-anchor="middle" font-family="Inter Tight,Arial,sans-serif" font-weight="700" font-size="19" fill="#fff">JT</text><rect x="13" y="35" width="22" height="3" rx="1.5" fill="#e8b931"/></svg>
+<div><h1 id="biz">Javed Traders</h1><p id="sub">Order form</p></div></div></div></header>
+<main class="pad"><div class="wrap" id="main">
+<h2>Your details</h2>
+<div class="card grid">
+<div><label for="shop">Shop name *</label><input id="shop" autocomplete="organization"></div>
+<div><label for="name">Your name</label><input id="name" autocomplete="name"></div>
+<div><label for="phone">Phone *</label><input id="phone" type="tel" autocomplete="tel"></div>
+<div><label for="addr">Address</label><input id="addr" autocomplete="street-address"></div>
+</div>
+<h2>Choose products</h2>
+<div class="card"><input id="q" type="search" placeholder="Search products" style="margin-bottom:6px"><div id="list"></div></div>
+<h2>Note (optional)</h2>
+<textarea id="note" rows="2" placeholder="Delivery time, brand, anything else"></textarea>
+<p class="muted" style="font-size:14px">Prices may change. The final bill comes with your delivery.</p>
+</div></main>
+<div class="foot pad"><div class="wrap"><div><span class="muted" id="cnt">No items yet</span><b id="tot">0</b></div><button class="go" id="send" disabled>Send order on WhatsApp</button></div><div class="wrap err" id="err"></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64e=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0))))};
+let D;try{D=b64d(location.hash.slice(1))}catch(x){D=null}
+if(!D||!Array.isArray(D.p)){$('#main').innerHTML='<h2>This order link is not complete</h2><p>Please ask the shop to send you the order link again.</p>';$('.foot').hidden=true}
+else{
+  const C=String(D.c||'Rs'),money=n=>C+' '+(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+  const P=D.p.map(([n,p,u],i)=>({i,n:String(n),p:+p||0,u:String(u||'')})),Q={};
+  $('#biz').textContent=D.b||'Javed Traders';document.title='Order from '+(D.b||'Javed Traders');
+  $('#sub').textContent='Order form'+(D.t?' · '+D.t:'');
+  try{const m=JSON.parse(localStorage.getItem('jt-cust')||'{}');['shop','name','phone','addr'].forEach(k=>{if(m[k])$('#'+k).value=m[k]})}catch(x){}
+  const draw=()=>{const q=$('#q').value.trim().toLowerCase();
+    $('#list').innerHTML=P.filter(p=>!q||p.n.toLowerCase().includes(q)).map(p=>`<div class="item ${Q[p.i]?'on':''}"><div><b>${esc(p.n)}</b><span>${money(p.p)}${p.u?' per '+esc(p.u):''}</span></div><div class="step"><button data-d="-1" data-i="${p.i}" aria-label="Less">−</button><input data-i="${p.i}" type="number" inputmode="decimal" min="0" value="${Q[p.i]||''}" placeholder="0" aria-label="Quantity"><button data-d="1" data-i="${p.i}" aria-label="More">+</button></div></div>`).join('')||'<p class="muted">No products match.</p>'};
+  const sum=()=>{const ks=Object.keys(Q).filter(k=>Q[k]>0),t=ks.reduce((a,k)=>a+Q[k]*P[k].p,0);
+    $('#cnt').textContent=ks.length?ks.length+' product'+(ks.length>1?'s':''):'No items yet';$('#tot').textContent=money(t);$('#send').disabled=!ks.length;
+    document.querySelectorAll('.item').forEach(el=>{const i=el.querySelector('input').dataset.i;el.classList.toggle('on',Q[i]>0)})};
+  $('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;Q[i]=Math.max(0,(+Q[i]||0)+(+b.dataset.d));b.parentNode.querySelector('input').value=Q[i]||'';sum()});
+  $('#list').addEventListener('input',e=>{const i=e.target.dataset.i;Q[i]=Math.max(0,+e.target.value||0);sum()});
+  $('#q').addEventListener('input',draw);
+  $('#send').addEventListener('click',()=>{
+    const c={shop:$('#shop').value.trim(),name:$('#name').value.trim(),phone:$('#phone').value.trim(),addr:$('#addr').value.trim()};
+    if(!c.shop||!c.phone){$('#err').textContent='Please fill in your shop name and phone number.';$('#shop').scrollIntoView({behavior:'smooth',block:'center'});return}
+    $('#err').textContent='';try{localStorage.setItem('jt-cust',JSON.stringify(c))}catch(x){}
+    const ks=Object.keys(Q).filter(k=>Q[k]>0);let t=0;
+    const lines=ks.map(k=>{const p=P[k],a=Q[k]*p.p;t+=a;return '• '+p.n+' × '+Q[k]+(p.u?' '+p.u:'')+' = '+money(a)});
+    const note=$('#note').value.trim();
+    const msg=['*New order for '+(D.b||'Javed Traders')+'*','Shop: '+c.shop,c.name?'Name: '+c.name:null,'Phone: '+c.phone,c.addr?'Address: '+c.addr:null,'',...lines,'','*Total: '+money(t)+'*',note?'Note: '+note:null,'','Order code: JTO1:'+b64e({c,i:ks.map(k=>[P[k].n,Q[k]])})].filter(x=>x!==null).join('\n');
+    location.href='https://wa.me/'+String(D.w||'').replace(/\D/g,'')+'?text='+encodeURIComponent(msg);
+  });
+  draw();sum();
+}
+}
+</script>
+</body>
+</html>

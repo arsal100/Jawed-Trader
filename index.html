@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Javed Traders</title>
+<meta name="theme-color" content="#00463c">
+<meta name="description" content="Javed Traders: purchases, sales, invoices, balances and profit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Javed Traders">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shop's daily ledger
+   IDEA the trader's khata book: every party has a running balance, every sale a numbered bill
+   PICTURE the money position: what customers owe you against what you owe suppliers, plus monthly bars
+   COLOUR deep green ground, white, lime-white signal, coral for money owed
+   TYPE Inter Tight 700 + Inter
+   LAYOUT green header with logo and tabs; figures row; then the working list. Phone: tabs scroll, tables stack */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f5,#0d1512);--card:light-dark(#ffffff,#15211c);--ink:light-dark(#10211b,#e7efe9);--mute:light-dark(#5b6d65,#9fb1a8);--line:light-dark(#dfe6e1,#26352e);--green:#00463c;--green2:light-dark(#00634f,#3fbf98);--lime:#e6f5c8;--coral:light-dark(#d9452f,#ff8a73);--gold:#e8b931;--field:light-dark(#fff,#0f1915)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--green);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{width:48px;height:48px;flex:none}
+.brand h1{font-size:clamp(24px,3.4vw,34px)}
+.brand small{display:block;color:#b9d8cc;font-size:13px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:16px;scrollbar-width:none}
+nav button{flex:none;background:none;border:0;color:#cfe5dc;font:600 15px Inter,sans-serif;padding:12px 14px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap}
+nav button:hover{color:#fff}
+nav button.on{background:var(--bg);color:var(--ink)}
+main{padding-block:24px 64px}
+.bar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.bar h2{font-size:clamp(26px,3vw,34px)}
+.bar p{margin:4px 0 0;color:var(--mute)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-bottom:20px}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.fig b{display:block;font:700 clamp(22px,2.6vw,28px) "Inter Tight",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.fig span{color:var(--mute);font-size:14px}
+.fig.owe b{color:var(--coral)}
+.fig.good b{color:var(--green2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h3{font-size:19px;margin-bottom:10px}
+.cols{display:grid;gap:16px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}
+a{color:var(--green2);font-weight:600}
+tr.click:hover td{background:color-mix(in srgb,var(--green2) 7%,transparent)}
+.due{color:var(--coral);font-weight:600}
+.ok{color:var(--green2)}
+.muted{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;padding:10px 16px;border-radius:10px;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--green2)}
+.btn.pri{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.pri:hover{background:#00634f}
+.btn.warn{color:var(--coral)}
+.btn.sm{padding:6px 10px;min-height:34px;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+label{display:block;font-weight:500;font-size:14px;margin-bottom:4px}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--green2);outline-offset:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px;margin-bottom:12px}
+.lines{display:grid;gap:8px;margin:8px 0}
+.line{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr) 40px;gap:6px;align-items:center}
+.line .t{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.line button{width:40px;height:40px;border:1px solid var(--line);background:none;border-radius:9px;color:var(--mute);cursor:pointer;font-size:18px}
+.lhead{font-size:13px;color:var(--mute)}
+.sum{display:grid;gap:4px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sum div{display:flex;justify-content:space-between;gap:12px}
+.sum .big{font:700 22px "Inter Tight",sans-serif}
+.ov{position:fixed;inset:0;background:rgba(5,20,15,.55);z-index:20;overflow-y:auto;padding:max(4vh,12px) 12px}
+.sheet{background:var(--card);color:var(--ink);max-width:760px;margin:0 auto;border-radius:16px;padding:20px clamp(16px,3vw,28px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.sheet h2{font-size:26px;margin-bottom:14px}
+.inv{background:#fff;color:#10211b;border:1px solid #dfe6e1;border-radius:10px;padding:clamp(14px,3vw,28px);margin-bottom:14px}
+.inv .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;border-bottom:3px solid var(--green);padding-bottom:14px;margin-bottom:14px}
+.inv .brand small{color:#5b6d65}
+.inv .brand h1{font-size:26px;color:var(--green)}
+.inv th{color:#5b6d65;border-color:#dfe6e1}
+.inv td{border-color:#dfe6e1}
+.inv .sum{border-color:#dfe6e1}
+.inv .meta{text-align:right}
+.inv .meta b{font:700 22px "Inter Tight",sans-serif;display:block;color:var(--green)}
+.chart{display:grid;gap:6px}
+.crow{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.cbars{display:grid;gap:2px}
+.cb{height:10px;border-radius:0 4px 4px 0;background:var(--green2);min-width:2px}
+.cb.p{background:var(--gold)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.empty{text-align:center;padding:28px 12px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px}
+.steps div{border:1px dashed var(--line);border-radius:12px;padding:14px}
+.steps b{display:block;font-size:16px;margin-bottom:4px}
+.note{background:color-mix(in srgb,var(--gold) 18%,var(--card));border:1px solid color-mix(in srgb,var(--gold) 50%,var(--line));border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--coral) 15%,transparent);color:var(--coral);font-weight:600}
+.badge{background:#ff6f59;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+.card.alert{border-color:color-mix(in srgb,var(--coral) 55%,var(--line));background:color-mix(in srgb,var(--coral) 6%,var(--card))}
+.tag.soon{background:color-mix(in srgb,var(--gold) 25%,transparent);color:light-dark(#7a5a00,#f0cf6b)}
+.hist{font-size:13px;color:var(--mute);margin:-4px 0 12px}
+.tag.ok{background:color-mix(in srgb,var(--green2) 15%,transparent);color:var(--green2)}
+.err{color:var(--coral);font-size:14px;min-height:1.2em;margin-top:8px}
+@media(max-width:600px){
+table{font-size:13px}th,td{padding:7px 4px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}
+.line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}.line select{grid-column:1/-1}.line .t{grid-column:1/3;text-align:left}.lhead{display:none}
+.inv .meta{text-align:left}
+}
+.terms{direction:rtl;text-align:right;font-family:"Noto Nastaliq Urdu",serif;font-size:14px;line-height:2.1;border-top:1px dashed #cfd8d2;margin-top:14px;padding-top:8px;white-space:pre-line;color:#10211b}
+.terms b{font-weight:700}
+textarea{min-height:120px;resize:vertical}
+textarea.ur{direction:rtl;font-family:"Noto Nastaliq Urdu",serif;line-height:2}
+.linkbox{word-break:break-all;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;max-height:110px;overflow:auto}
+@media print{body{background:#fff}header,main,.noprint{display:none!important}.ov{position:static;background:none;padding:0;overflow:visible}.sheet{box-shadow:none;padding:0;max-width:none}.inv{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header class="pad">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#e6f5c8"/><rect x="4" y="4" width="40" height="40" rx="8" fill="#00634f"/><text x="24" y="31" text-anchor="middle" font-family="Inter Tight,Arial,sans-serif" font-weight="700" font-size="19" fill="#fff">JT</text><rect x="13" y="35" width="22" height="3" rx="1.5" fill="#e8b931"/></svg>
+      <div><h1>Javed Traders</h1><small>Wholesale buying, retail selling</small></div>
+    </div>
+    <nav id="nav"></nav>
+  </div>
+</header>
+<main class="pad"><div class="wrap" id="view"><p class="muted">Loading your records…</p></div></main>
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const COLS=['products','suppliers','customers','purchases','sales','payments'];
+const S={products:[],suppliers:[],customers:[],purchases:[],sales:[],payments:[],settings:{}};
+const TABS=[['home','Overview'],['sales','Sales'],['buy','Purchases'],['products','Products'],['customers','Customers'],['suppliers','Suppliers'],['orders','Order link'],['reports','Reports'],['settings','Settings']];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DEF_TERMS='شرائط و ضوابط\n۱۔ یہ مال ادھار (کریڈٹ) پر فروخت کیا گیا ہے۔\n۲۔ بل کی مکمل ادائیگی بل کی تاریخ سے {days} دن کے اندر کرنا لازمی ہے۔\n۳۔ پہلی خریداری پر ضمانت کے طور پر ایک چیک جمع کروانا ضروری ہے۔';
+const DEF={name:'Javed Traders',currency:'Rs',phone:'0312-2873308',whatsapp:'923122873308',address:'',days:10,terms:DEF_TERMS,footer:'Thank you for your business.'};
+const KEY='javed-traders-v1';
+let tab='home',mode='ready',lines=[],ctx={},armed=null,readOnly=false;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const r2=n=>Math.round(n*100)/100;
+const cur=()=>S.settings.currency||'Rs';
+const money=n=>(n<0?'-':'')+cur()+' '+Math.abs(r2(n)).toLocaleString('en-US',{maximumFractionDigits:2});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{if(!s)return'';const p=s.split('-');return (+p[2])+' '+MON[+p[1]-1]+' '+p[0]};
+const newId=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const byId=(col,id)=>S[col].find(x=>x.id===id);
+const bizName=()=>S.settings.name||'Javed Traders';
+const set=k=>S.settings[k]??DEF[k];
+const addDays=(s,n)=>{const p=s.split('-');const d=new Date(+p[0],+p[1]-1,+p[2]+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+const custDays=c=>c&&c.days!==undefined&&c.days!==''?num(c.days):num(set('days'));
+const saleDays=s=>s.days!==undefined&&s.days!==''?num(s.days):custDays(byId('customers',s.customerId));
+const dayDiff=(a,b)=>{const p=a.split('-'),q=b.split('-');return Math.round((new Date(+q[0],+q[1]-1,+q[2])-new Date(+p[0],+p[1]-1,+p[2]))/864e5)};
+const urDigits=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const termsFor=days=>{let t=String(set('terms')||'');if(!t.includes('{days}'))t=t.replace('۱۰ دن','{days} دن');return t.replace(/\{days\}/g,urDigits(days))};
+const intlPhone=ph=>{let d=String(ph||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='92'+d.slice(1);return d.length>=11?d:''};
+/* who is late paying: payments are counted against the oldest bills first */
+function dues(){
+  const t=today(),out={};
+  S.customers.forEach(c=>{
+    const items=[];if(num(c.opening)>0)items.push({left:num(c.opening),due:null,no:'Old balance'});
+    S.sales.filter(x=>x.customerId===c.id).sort((a,b)=>(a.date+a.no).localeCompare(b.date+b.no)).forEach(x=>{const l=num(x.total)-num(x.paid);if(l>0.004)items.push({left:l,due:addDays(x.date,saleDays(x)),no:x.no,id:x.id})});
+    let credit=S.payments.filter(y=>y.kind==='customer'&&y.partyId===c.id).reduce((a,y)=>a+num(y.amount),0);
+    items.forEach(i=>{const u=Math.min(credit,i.left);i.left-=u;credit-=u});
+    const open=items.filter(i=>i.left>0.004&&i.due);
+    const late=open.filter(i=>i.due<t),soon=open.filter(i=>i.due>=t&&dayDiff(t,i.due)<=3);
+    out[c.id]={late,soon,lateAmt:late.reduce((a,i)=>a+i.left,0),soonAmt:soon.reduce((a,i)=>a+i.left,0),maxLate:late.reduce((m,i)=>Math.max(m,dayDiff(i.due,t)),0),nextDue:soon.length?soon[0].due:null};
+  });
+  return out;
+}
+function remindLink(c,d){
+  const ph=intlPhone(c.phone);if(!ph)return'';
+  const msg='السلام علیکم '+c.name+'،\n'+bizName()+' کی طرف سے یاد دہانی: آپ کی ادائیگی '+money(d.lateAmt)+' کی مقررہ تاریخ گزر چکی ہے ('+d.late.map(i=>i.no).join(', ')+')۔ براہ کرم جلد ادائیگی کریں۔ شکریہ۔\n'+set('phone');
+  return 'https://wa.me/'+ph+'?text='+encodeURIComponent(msg);
+}
+async function notifyLate(force){
+  try{
+    if(!('Notification' in window)||Notification.permission!=='granted')return;
+    const D=dues(),late=S.customers.filter(c=>D[c.id].late.length),soon=S.customers.filter(c=>D[c.id].soon.length&&!D[c.id].late.length);
+    if(!late.length&&!soon.length){if(force)alert('Phone alerts are on. Nobody is late right now.');return}
+    if(!force&&S.settings.lastAlert===today())return;
+    S.settings.lastAlert=today();persist();
+    const body=[late.length?late.length+' late: '+late.map(c=>c.name+' '+money(D[c.id].lateAmt)).join(', '):'',soon.length?'Due soon: '+soon.map(c=>c.name).join(', '):''].filter(Boolean).join('\n');
+    const reg=await navigator.serviceWorker?.getRegistration?.();
+    const opt={body,icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:'jt-late'};
+    if(reg)reg.showNotification(late.length?'Customers late paying':'Payments due soon',opt);else new Notification('Customers late paying',opt);
+  }catch(x){}
+}
+async function askAlerts(){
+  if(!('Notification' in window)){alert('This phone or browser cannot show alerts. Late customers will still show on the Overview page.');return}
+  const r=await Notification.requestPermission();render();if(r==='granted')notifyLate(true);
+}
+
+/* ---------- storage: kept on this phone, in the browser ---------- */
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));return true}
+  catch(x){alert('Could not save on this phone. Storage may be full. Download a backup from Settings.');return false}
+}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){COLS.forEach(k=>S[k]=Array.isArray(d[k])?d[k]:[]);S.settings=d.settings||{}}}catch(x){}
+}
+async function save(col,id,data){const a=S[col],i=a.findIndex(x=>x.id===id);const row={id,...data};i<0?a.push(row):a[i]=row;if(!persist())throw{};render()}
+async function remove(col,id){S[col]=S[col].filter(x=>x.id!==id);persist();render()}
+async function saveSettings(d){S.settings=d;persist();render()}
+
+/* ---------- money maths ---------- */
+function calc(){
+  const stock={},bought={},sold={};
+  S.products.forEach(p=>{stock[p.id]=num(p.opening)});
+  S.purchases.forEach(b=>(b.items||[]).forEach(i=>{stock[i.productId]=(stock[i.productId]||0)+num(i.qty)}));
+  S.sales.forEach(s=>(s.items||[]).forEach(i=>{stock[i.productId]=(stock[i.productId]||0)-num(i.qty)}));
+  const cust={},sup={};
+  S.customers.forEach(c=>cust[c.id]={sales:0,paid:0,bal:num(c.opening)});
+  S.suppliers.forEach(c=>sup[c.id]={buys:0,paid:0,bal:num(c.opening)});
+  S.sales.forEach(s=>{const c=cust[s.customerId];if(c){c.sales+=num(s.total);c.paid+=num(s.paid);c.bal+=num(s.total)-num(s.paid)}});
+  S.purchases.forEach(b=>{const c=sup[b.supplierId];if(c){c.buys+=num(b.total);c.paid+=num(b.paid);c.bal+=num(b.total)-num(b.paid)}});
+  S.payments.forEach(p=>{const m=p.kind==='customer'?cust:sup;const c=m[p.partyId];if(c){c.paid+=num(p.amount);c.bal-=num(p.amount)}});
+  return{stock,cust,sup,recv:Object.values(cust).reduce((a,c)=>a+Math.max(0,c.bal),0),pay:Object.values(sup).reduce((a,c)=>a+Math.max(0,c.bal),0)};
+}
+const saleCost=s=>(s.items||[]).reduce((a,i)=>a+num(i.qty)*num(i.cost),0);
+const saleProfit=s=>num(s.total)-saleCost(s);
+function period(prefix){
+  const sales=S.sales.filter(s=>(s.date||'').startsWith(prefix)),buys=S.purchases.filter(b=>(b.date||'').startsWith(prefix));
+  const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+  return{sales:sum(sales,s=>num(s.total)),buys:sum(buys,b=>num(b.total)),cost:sum(sales,saleCost),profit:sum(sales,saleProfit),n:sales.length,nb:buys.length};
+}
+const nextNo=(arr,pre)=>pre+String(arr.reduce((m,x)=>Math.max(m,parseInt(String(x.no||'').replace(/\D/g,''))||0),0)+1).padStart(4,'0');
+
+/* ---------- views ---------- */
+function render(){
+  const D0=dues(),nLate=S.customers.filter(c=>D0[c.id].late.length).length;
+  $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?'on':''}">${l}${k==='customers'&&nLate?` <span class="badge">${nLate} late</span>`:''}</button>`).join('');
+  if(mode==='loading')return;
+  const c=calc();
+  const v={home,sales:salesView,buy:buyView,products,customers:()=>parties('customers',c),suppliers:()=>parties('suppliers',c),orders,reports,settings}[tab]||home;
+  let banner='';
+  const last=S.settings.lastBackup;
+  if(S.sales.length+S.purchases.length>=5&&(!last||Date.now()-last>7*864e5))banner=`<div class="note">Your records are kept only on this phone. <a href="#" data-a="backup">Download a backup</a> once a week so nothing is lost if the phone is changed or reset.</div>`;
+  $('#view').innerHTML=banner+v(c);
+}
+function home(c){
+  const ym=today().slice(0,7),m=period(ym),y=period(ym.slice(0,4));
+  const stockVal=S.products.reduce((a,p)=>a+Math.max(0,c.stock[p.id]||0)*num(p.buy),0);
+  const start=!S.products.length?`<div class="card"><h3>Get started in three steps</h3><div class="steps">
+    <div><b>1. Add your products</b><span class="muted">Name, purchase price and selling price.</span><div style="margin-top:10px"><button class="btn sm" data-a="product">Add product</button></div></div>
+    <div><b>2. Add suppliers and customers</b><span class="muted">Who you buy from and who you sell to.</span><div class="btns" style="margin-top:10px"><button class="btn sm" data-a="party" data-v="suppliers">Add supplier</button><button class="btn sm" data-a="party" data-v="customers">Add customer</button></div></div>
+    <div><b>3. Record a purchase, then a sale</b><span class="muted">Each sale makes an invoice you can send as a picture or print.</span></div></div></div>`:'';
+  const months=[];const d=new Date();for(let i=5;i>=0;i--){const t=new Date(d.getFullYear(),d.getMonth()-i,1);months.push(t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0'))}
+  const recent=[...S.sales].sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no)).slice(0,6);
+  const topR=S.customers.map(x=>({x,b:c.cust[x.id].bal})).filter(o=>o.b>0.004).sort((a,b)=>b.b-a.b).slice(0,5);
+  const topP=S.suppliers.map(x=>({x,b:c.sup[x.id].bal})).filter(o=>o.b>0.004).sort((a,b)=>b.b-a.b).slice(0,5);
+  return `<div class="bar"><div><h2>${esc(MON[+ym.slice(5)-1])} ${ym.slice(0,4)} at a glance</h2><p>This month's profit is ${money(m.profit)} on ${money(m.sales)} of sales.</p></div>
+    <div class="btns"><button class="btn pri" data-a="sale">New sale</button><button class="btn" data-a="buy">New purchase</button></div></div>
+  <div class="figs">
+    <div class="fig"><span>Sales this month</span><b>${money(m.sales)}</b><span>${m.n} invoice${m.n===1?'':'s'}</span></div>
+    <div class="fig"><span>Purchases this month</span><b>${money(m.buys)}</b><span>${m.nb} bill${m.nb===1?'':'s'}</span></div>
+    <div class="fig good"><span>Profit this month</span><b>${money(m.profit)}</b><span>${money(y.profit)} this year</span></div>
+    <div class="fig owe"><span>Customers owe you</span><b>${money(c.recv)}</b><span>to receive</span></div>
+    <div class="fig owe"><span>You owe suppliers</span><b>${money(c.pay)}</b><span>to pay</span></div>
+    <div class="fig"><span>Stock in hand</span><b>${money(stockVal)}</b><span>at purchase price</span></div>
+  </div>${start}${alerts()}
+  <div class="cols"><div>
+    <div class="card"><h3>Last six months</h3>${bars(months.map(k=>({k,...period(k)})))}</div>
+    <div class="card"><h3>Recent sales</h3>${recent.length?saleTable(recent):'<div class="empty">No sales yet.</div>'}</div>
+  </div><div>
+    <div class="card"><h3>Who owes you most</h3>${topR.length?`<table>${topR.map(o=>`<tr class="click" data-a="ledger" data-v="customers" data-id="${esc(o.x.id)}"><td>${esc(o.x.name)}</td><td class="n due">${money(o.b)}</td></tr>`).join('')}</table>`:'<div class="empty">Nobody owes you anything.</div>'}</div>
+    <div class="card"><h3>Who you owe most</h3>${topP.length?`<table>${topP.map(o=>`<tr class="click" data-a="ledger" data-v="suppliers" data-id="${esc(o.x.id)}"><td>${esc(o.x.name)}</td><td class="n due">${money(o.b)}</td></tr>`).join('')}</table>`:'<div class="empty">You owe no supplier anything.</div>'}</div>
+  </div></div>`;
+}
+function alerts(){
+  const D=dues(),late=S.customers.filter(c=>D[c.id].late.length).sort((a,b)=>D[b.id].maxLate-D[a.id].maxLate),soon=S.customers.filter(c=>D[c.id].soon.length&&!D[c.id].late.length);
+  if(!late.length&&!soon.length)return'';
+  const perm='Notification' in window?Notification.permission:'none';
+  return `<div class="card alert"><div class="bar" style="margin-bottom:8px"><div><h3 style="margin:0">${late.length?`${late.length} customer${late.length>1?'s are':' is'} late paying`:'Payments due in the next 3 days'}</h3>${late.length?`<p>${money(late.reduce((a,c)=>a+D[c.id].lateAmt,0))} is past the agreed credit time.</p>`:''}</div>${perm==='default'?'<button class="btn sm" data-a="alerts-on">Turn on phone alerts</button>':''}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Customer</th><th>Bills</th><th class="n">Amount</th><th class="n">Status</th><th></th></tr></thead><tbody>
+  ${late.map(c=>{const d=D[c.id],w=remindLink(c,d);return `<tr><td data-l="Customer"><a href="#" data-a="ledger" data-v="customers" data-id="${esc(c.id)}">${esc(c.name)}</a></td><td data-l="Bills">${esc(d.late.map(i=>i.no).join(', '))}</td><td data-l="Amount" class="n due">${money(d.lateAmt)}</td><td data-l="Status" class="n"><span class="tag">${d.maxLate} day${d.maxLate>1?'s':''} late</span></td><td>${w?`<a class="btn sm" href="${esc(w)}" target="_blank" rel="noopener">Remind on WhatsApp</a>`:''}</td></tr>`}).join('')}
+  ${soon.map(c=>{const d=D[c.id];return `<tr><td data-l="Customer"><a href="#" data-a="ledger" data-v="customers" data-id="${esc(c.id)}">${esc(c.name)}</a></td><td data-l="Bills">${esc(d.soon.map(i=>i.no).join(', '))}</td><td data-l="Amount" class="n">${money(d.soonAmt)}</td><td data-l="Status" class="n"><span class="tag soon">due ${fdate(d.nextDue)}</span></td><td></td></tr>`}).join('')}
+  </tbody></table></div></div>`;
+}
+function bars(rows){
+  const max=Math.max(1,...rows.map(r=>Math.max(r.sales,r.profit,0)));
+  return `<div class="legend"><span><i style="background:var(--green2)"></i>Sales</span><span><i style="background:var(--gold)"></i>Profit</span></div><div class="chart">${rows.map(r=>`<div class="crow"><span class="muted">${MON[+r.k.slice(5)-1]}</span><div class="cbars"><div class="cb" style="width:${r.sales/max*100}%" title="${money(r.sales)}"></div><div class="cb p" style="width:${Math.max(0,r.profit)/max*100}%" title="${money(r.profit)}"></div></div></div>`).join('')}</div>`;
+}
+function partyName(col,id,fallback){const p=byId(col,id);return p?p.name:(fallback||'Walk-in customer')}
+function saleTable(list){
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="n">Total</th><th class="n">Still due</th></tr></thead><tbody>${list.map(s=>{const due=num(s.total)-num(s.paid);return `<tr class="click" data-a="view-sale" data-id="${esc(s.id)}"><td data-l="Invoice"><b>${esc(s.no)}</b></td><td data-l="Date">${fdate(s.date)}</td><td data-l="Customer">${esc(partyName('customers',s.customerId))}</td><td data-l="Total" class="n">${money(s.total)}</td><td data-l="Still due" class="n ${due>0.004?'due':'ok'}">${due>0.004?money(due):'Paid'}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+function salesView(){
+  const list=[...S.sales].sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
+  return `<div class="bar"><div><h2>Sales</h2><p>Every sale gets its own invoice. Tap a row to see, download or delete it.</p></div><button class="btn pri" data-a="sale">New sale</button></div>
+  <div class="card">${list.length?saleTable(list):'<div class="empty">No sales yet. Press New sale to make your first invoice.</div>'}</div>`;
+}
+function buyView(){
+  const list=[...S.purchases].sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
+  return `<div class="bar"><div><h2>Purchases</h2><p>Goods bought from the wholesale market. Stock goes up when you save one.</p></div><button class="btn pri" data-a="buy">New purchase</button></div>
+  <div class="card">${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Supplier</th><th class="n">Total</th><th class="n">Still to pay</th></tr></thead><tbody>${list.map(b=>{const due=num(b.total)-num(b.paid);return `<tr class="click" data-a="view-buy" data-id="${esc(b.id)}"><td data-l="No."><b>${esc(b.no)}</b>${b.billNo?`<div class="muted">Bill ${esc(b.billNo)}</div>`:''}</td><td data-l="Date">${fdate(b.date)}</td><td data-l="Supplier">${esc(partyName('suppliers',b.supplierId,'Cash purchase'))}</td><td data-l="Total" class="n">${money(b.total)}</td><td data-l="Still to pay" class="n ${due>0.004?'due':'ok'}">${due>0.004?money(due):'Paid'}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No purchases yet.</div>'}</div>`;
+}
+function products(c){
+  const list=[...S.products].sort((a,b)=>String(a.name).localeCompare(b.name));
+  return `<div class="bar"><div><h2>Products</h2><p>Stock is worked out for you: opening stock plus purchases minus sales.</p></div><div class="btns">${list.length?'<button class="btn" data-a="prices">Update prices</button>':''}<button class="btn pri" data-a="product">Add product</button></div></div>
+  <div class="card">${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Product</th><th class="n">Purchase price</th><th class="n">Selling price</th><th class="n">Profit each</th><th class="n">In stock</th><th class="n">Stock value</th><th></th></tr></thead><tbody>${list.map(p=>{const st=c.stock[p.id]||0,m=num(p.sell)-num(p.buy);return `<tr class="click" data-a="product" data-id="${esc(p.id)}"><td data-l="Product"><b>${esc(p.name)}</b> <span class="muted">${esc(p.unit||'')}</span></td><td data-l="Purchase price" class="n">${money(num(p.buy))}</td><td data-l="Selling price" class="n">${money(num(p.sell))}</td><td data-l="Profit each" class="n ${m<0?'due':'ok'}">${money(m)}</td><td data-l="In stock" class="n ${st<=0?'due':''}">${r2(st)}</td><td data-l="Stock value" class="n">${money(Math.max(0,st)*num(p.buy))}</td><td><button class="btn sm">Edit</button></td></tr>`}).join('')}</tbody></table></div><p class="muted" style="margin:10px 0 0;font-size:14px">Changing a price only affects new bills. Old invoices keep the price they were made with.</p>`:'<div class="empty">No products yet. Add the goods you buy and sell.</div>'}</div>`;
+}
+function parties(col,c){
+  const isC=col==='customers',m=isC?c.cust:c.sup,list=[...S[col]].sort((a,b)=>String(a.name).localeCompare(b.name));
+  const total=isC?c.recv:c.pay,D=isC?dues():{};
+  return `<div class="bar"><div><h2>${isC?'Customers':'Suppliers'}</h2><p>${isC?'Customers owe you':'You owe suppliers'} <b class="due">${money(total)}</b> in total. Tap a name to see their account.</p></div><button class="btn pri" data-a="party" data-v="${col}">Add ${isC?'customer':'supplier'}</button></div>
+  <div class="card">${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Phone</th>${isC?'<th class="n">Credit</th>':''}<th class="n">${isC?'Total sold':'Total bought'}</th><th class="n">Paid</th><th class="n">${isC?'Owes you':'You owe'}</th></tr></thead><tbody>${list.map(p=>{const b=m[p.id];return `<tr class="click" data-a="ledger" data-v="${col}" data-id="${esc(p.id)}"><td data-l="Name"><b>${esc(p.name)}</b>${isC&&D[p.id].late.length?` <span class="tag">${D[p.id].maxLate}d late</span>`:''}</td><td data-l="Phone">${esc(p.phone||'')}</td>${isC?`<td data-l="Credit" class="n">${custDays(p)} days</td>`:''}<td data-l="${isC?'Total sold':'Total bought'}" class="n">${money(isC?b.sales:b.buys)}</td><td data-l="Paid" class="n">${money(b.paid)}</td><td data-l="${isC?'Owes you':'You owe'}" class="n ${b.bal>0.004?'due':'ok'}">${money(b.bal)}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">No ${col} yet.</div>`}</div>`;
+}
+function reports(){
+  const years=[...new Set([...S.sales,...S.purchases].map(x=>(x.date||'').slice(0,4)).filter(Boolean).concat(today().slice(0,4)))].sort().reverse();
+  const y=ctx.year&&years.includes(ctx.year)?ctx.year:years[0];
+  const rows=MON.map((_,i)=>{const k=y+'-'+String(i+1).padStart(2,'0');return{k,...period(k)}});
+  const t=period(y);
+  const prod={};S.sales.filter(s=>(s.date||'').startsWith(y)).forEach(s=>(s.items||[]).forEach(i=>{const o=prod[i.productId]||(prod[i.productId]={name:i.name,qty:0,sales:0,profit:0});o.qty+=num(i.qty);o.sales+=num(i.qty)*num(i.price);o.profit+=num(i.qty)*(num(i.price)-num(i.cost))}));
+  const top=Object.values(prod).sort((a,b)=>b.profit-a.profit);
+  return `<div class="bar"><div><h2>Report for ${esc(y)}</h2><p>Profit is sales minus what those goods cost you to buy. Discounts are already taken off sales.</p></div>
+    <div style="width:9em"><label for="yr">Year</label><select id="yr" data-a="year">${years.map(v=>`<option ${v===y?'selected':''}>${esc(v)}</option>`).join('')}</select></div></div>
+  <div class="figs"><div class="fig"><span>Sales in ${esc(y)}</span><b>${money(t.sales)}</b></div><div class="fig"><span>Purchases in ${esc(y)}</span><b>${money(t.buys)}</b></div><div class="fig"><span>Cost of goods sold</span><b>${money(t.cost)}</b></div><div class="fig good"><span>Profit in ${esc(y)}</span><b>${money(t.profit)}</b></div></div>
+  <div class="cols"><div class="card"><h3>Month by month</h3><div class="scroll"><table class="stack"><thead><tr><th>Month</th><th class="n">Purchases</th><th class="n">Sales</th><th class="n">Cost of sold goods</th><th class="n">Profit</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="Month"><b>${MON[+r.k.slice(5)-1]}</b></td><td data-l="Purchases" class="n">${money(r.buys)}</td><td data-l="Sales" class="n">${money(r.sales)}</td><td data-l="Cost of sold goods" class="n">${money(r.cost)}</td><td data-l="Profit" class="n ${r.profit<0?'due':''}">${money(r.profit)}</td></tr>`).join('')}<tr><td data-l="Total"><b>Total</b></td><td data-l="Purchases" class="n"><b>${money(t.buys)}</b></td><td data-l="Sales" class="n"><b>${money(t.sales)}</b></td><td data-l="Cost" class="n"><b>${money(t.cost)}</b></td><td data-l="Profit" class="n"><b>${money(t.profit)}</b></td></tr></tbody></table></div></div>
+  <div><div class="card"><h3>Sales and profit by month</h3>${bars(rows)}</div>
+  <div class="card"><h3>Most profitable products</h3>${top.length?`<table>${top.slice(0,8).map(o=>`<tr><td>${esc(o.name)}<div class="muted">${r2(o.qty)} sold</div></td><td class="n">${money(o.profit)}</td></tr>`).join('')}</table>`:'<div class="empty">No sales this year.</div>'}</div></div></div>`;
+}
+const b64e=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0))))};
+function orderLink(){
+  const ps=[...S.products].filter(p=>!p.hidden).sort((a,b)=>String(a.name).localeCompare(b.name));
+  return new URL('order.html',location.href).href.split('#')[0]+'#'+b64e({b:bizName(),w:String(set('whatsapp')).replace(/\D/g,''),c:cur(),t:set('phone'),p:ps.map(p=>[p.name,num(p.sell),p.unit||''])});
+}
+function orders(){
+  const local=!/^https:/.test(location.protocol);
+  return `<div class="bar"><div><h2>Online order link</h2><p>Send this link to your customers. They choose products and quantities, and the order comes to your WhatsApp (${esc(set('whatsapp'))}).</p></div></div>
+  ${local?'<div class="note">The order link only works after the app is put online (see the install guide). Right now it points to a file on this device, which your customers cannot open.</div>':''}
+  <div class="cols"><div class="card"><h3>Your order link</h3>
+  ${S.products.length?`<p class="muted">It lists your ${S.products.length} products at today's selling prices. If you change a price or add a product, send the link again so customers see the new list.</p>
+  <div class="linkbox" id="olink">${esc(orderLink())}</div>
+  <div class="btns" style="margin-top:12px"><button class="btn pri" data-a="share-link">Share link</button><button class="btn" data-a="copy-link">Copy</button><a class="btn" href="${esc(orderLink())}" target="_blank" rel="noopener">Open as customer</a></div><div class="err" id="err"></div>`:'<div class="empty">Add products first. The link shows them to your customers.</div>'}</div>
+  <div class="card"><h3>Turn a WhatsApp order into a sale</h3><p class="muted">Copy the whole order message from WhatsApp, paste it here, and the app fills in a new sale for you to check and save.</p>
+  <textarea id="paste" placeholder="Paste the order message here"></textarea>
+  <div class="btns" style="margin-top:10px"><button class="btn pri" data-a="import">Make sale from order</button></div><div class="err" id="err3"></div></div></div>`;
+}
+async function importOrder(){
+  const t=$('#paste').value,m=t.match(/JTO1:([A-Za-z0-9_-]+)/),e=$('#err3');
+  if(!m){e.textContent='This does not look like an order from your link. Copy the whole message, including the order code at the end.';return}
+  let o;try{o=b64d(m[1])}catch(x){e.textContent='The order code is damaged. Ask the customer to send it again.';return}
+  const c=o.c||{},digits=s=>String(s||'').replace(/\D/g,'').slice(-10);
+  let cust=S.customers.find(x=>c.phone&&digits(x.phone)===digits(c.phone))||S.customers.find(x=>String(x.name).toLowerCase()===String(c.shop||c.name||'').toLowerCase());
+  if(!cust&&(c.shop||c.name)){const id=newId();await save('customers',id,{name:c.shop||c.name,phone:c.phone||'',address:c.addr||'',opening:0,contact:c.shop?c.name||'':''});cust=byId('customers',id)}
+  const miss=[],ls=[];
+  (o.i||[]).forEach(([n,q])=>{const p=S.products.find(x=>String(x.name).toLowerCase()===String(n).toLowerCase());if(p)ls.push({productId:p.id,qty:q,price:num(p.sell)});else miss.push(n)});
+  if(!ls.length){e.textContent='None of the ordered products are in your product list.';return}
+  txForm('sale',{party:cust?cust.id:'',lines:ls});
+  if(miss.length)$('#err').textContent='Not found in your products: '+miss.join(', ');
+}
+function settings(){
+  return `<div class="bar"><div><h2>Settings</h2><p>These details print on every invoice.</p></div></div>
+  <div class="cols"><form class="card" id="f-settings">
+    <div class="grid2"><div><label for="s-name">Business name</label><input id="s-name" value="${esc(set('name'))}" required></div><div><label for="s-cur">Currency</label><input id="s-cur" value="${esc(set('currency'))}" maxlength="6"></div></div>
+    <div class="grid2"><div><label for="s-phone">Phone on invoices</label><input id="s-phone" value="${esc(set('phone'))}"></div><div><label for="s-wa">WhatsApp number for orders (with 92)</label><input id="s-wa" inputmode="numeric" value="${esc(set('whatsapp'))}"></div></div>
+    <div class="grid2"><div><label for="s-addr">Address</label><input id="s-addr" value="${esc(set('address'))}"></div><div><label for="s-days">Usual credit time for new customers (days)</label><input id="s-days" type="number" min="0" value="${esc(set('days'))}"></div></div>
+    <div style="margin-bottom:12px"><label for="s-terms">Terms and conditions (printed in Urdu at the bottom)</label><textarea id="s-terms" class="ur">${esc(set('terms'))}</textarea></div>
+    <div style="margin-bottom:12px"><label for="s-foot">Thank-you line</label><input id="s-foot" value="${esc(set('footer'))}"></div>
+    <button class="btn pri">Save settings</button><div class="err" id="err"></div></form>
+  <div><div class="card"><h3>Late-payment alerts</h3><p class="muted">The Overview page always lists customers who are past their credit time. With phone alerts on, the phone also shows a notice once a day when you open the app.</p>
+    <div class="btns">${!('Notification' in window)?'<span class="muted">This browser cannot show phone alerts.</span>':Notification.permission==='granted'?'<span class="tag ok">Phone alerts are on</span><button class="btn sm" data-a="alerts-test">Show alert now</button>':Notification.permission==='denied'?'<span class="muted">Alerts are blocked. Allow notifications for this app in your phone settings.</span>':'<button class="btn pri" data-a="alerts-on">Turn on phone alerts</button>'}</div></div>
+  <div class="card"><h3>Backup</h3><p class="muted">Your records are kept only on this phone. Download a backup file regularly and keep it on WhatsApp, Google Drive or email. To move to a new phone, install the app there and restore the file.</p>
+    <div class="btns"><button class="btn pri" data-a="backup">Download backup</button><label class="btn" for="restore" style="margin:0">Restore from backup</label></div>
+    <input type="file" id="restore" accept=".json,application/json" hidden>
+    <p class="muted" style="margin-top:12px">${S.settings.lastBackup?'Last backup: '+esc(new Date(S.settings.lastBackup).toLocaleString()):'No backup downloaded yet.'}</p><div class="err" id="err2"></div></div></div></div>`;
+}
+
+/* ---------- overlay forms ---------- */
+function open(html){$('#sheet').innerHTML=html;$('#ov').hidden=false;armed=null;const f=$('#sheet input,#sheet select');if(f&&matchMedia('(min-width:700px)').matches)f.focus()}
+function close(){$('#ov').hidden=true;ctx.open=null}
+function productForm(id){
+  const p=id?byId('products',id):{};ctx.open={t:'product',id};
+  open(`<h2>${id?'Edit product':'Add product'}</h2><form id="f-product">
+  <div class="grid2"><div><label for="p-name">Product name</label><input id="p-name" value="${esc(p.name||'')}" required></div><div><label for="p-unit">Unit (pcs, kg, carton…)</label><input id="p-unit" value="${esc(p.unit||'pcs')}"></div></div>
+  <div class="grid2"><div><label for="p-buy">Purchase price (${esc(cur())})</label><input id="p-buy" type="number" step="any" min="0" value="${esc(p.buy??'')}" required></div><div><label for="p-sell">Selling price (${esc(cur())})</label><input id="p-sell" type="number" step="any" min="0" value="${esc(p.sell??'')}" required></div></div>
+  ${(p.history||[]).length?`<p class="hist">Earlier prices: ${p.history.slice(-5).reverse().map(h=>esc(fdate(h.date))+': buy '+money(num(h.buy))+', sell '+money(num(h.sell))).join(' · ')}</p>`:''}
+  <div class="grid2"><div><label for="p-open">Stock you already have</label><input id="p-open" type="number" step="any" value="${esc(p.opening??0)}"></div></div>
+  <div class="btns"><button class="btn pri">Save</button><button type="button" class="btn" data-a="close">Cancel</button>${id?'<button type="button" class="btn warn" data-a="del" data-v="products" data-id="'+esc(id)+'">Delete</button>':''}</div><div class="err" id="err"></div></form>`);
+}
+function pricesForm(){
+  ctx.open={t:'prices'};const ps=[...S.products].sort((a,b)=>String(a.name).localeCompare(b.name));
+  open(`<h2>Update prices</h2><p class="muted">Type the new market prices and press Save. Old invoices keep their old prices.</p><form id="f-prices"><div class="scroll"><table><thead><tr><th>Product</th><th>Purchase price</th><th>Selling price</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.name)}</td><td><input data-pid="${esc(p.id)}" data-k="buy" type="number" step="any" min="0" value="${esc(p.buy)}" aria-label="Purchase price"></td><td><input data-pid="${esc(p.id)}" data-k="sell" type="number" step="any" min="0" value="${esc(p.sell)}" aria-label="Selling price"></td></tr>`).join('')}</tbody></table></div>
+  <div class="btns" style="margin-top:14px"><button class="btn pri">Save new prices</button><button type="button" class="btn" data-a="close">Cancel</button></div><div class="err" id="err"></div></form>`);
+}
+function withHistory(p,buy,sell){
+  const h=[...(p.history||[])];if(num(p.buy)!==buy||num(p.sell)!==sell)h.push({date:today(),buy:num(p.buy),sell:num(p.sell)});return h.slice(-20);
+}
+function partyForm(col,id){
+  const isC=col==='customers',p=id?byId(col,id):{};ctx.open={t:'party',col,id};
+  open(`<h2>${id?'Edit':'Add'} ${isC?'customer':'supplier'}</h2><form id="f-party">
+  <div class="grid2"><div><label for="c-name">${isC?'Shop or customer name':'Supplier name'}</label><input id="c-name" value="${esc(p.name||'')}" required></div><div><label for="c-phone">Phone</label><input id="c-phone" value="${esc(p.phone||'')}"></div></div>
+  <div class="grid2"><div><label for="c-addr">Address</label><input id="c-addr" value="${esc(p.address||'')}"></div><div><label for="c-open">${isC?'They already owe you':'You already owe them'} (${esc(cur())})</label><input id="c-open" type="number" step="any" value="${esc(p.opening??0)}"></div></div>
+  ${isC?`<div class="grid2"><div><label for="c-days">Credit time: days to pay</label><input id="c-days" type="number" min="0" step="1" value="${esc(p.days??set('days'))}"></div><div class="muted" style="font-size:14px;align-self:end">Each shop can have its own credit time. It is printed on their invoices and used for late alerts.</div></div>`:''}
+  <div class="btns"><button class="btn pri">Save</button><button type="button" class="btn" data-a="close">Cancel</button></div><div class="err" id="err"></div></form>`);
+}
+function txForm(kind,pre){
+  const isS=kind==='sale',col=isS?'customers':'suppliers';
+  if(!S.products.length){open(`<h2>Add a product first</h2><p>You need at least one product before you can record a ${isS?'sale':'purchase'}.</p><div class="btns"><button class="btn pri" data-a="product">Add product</button><button class="btn" data-a="close">Close</button></div>`);return}
+  ctx.open={t:kind};lines=pre&&pre.lines?pre.lines:[{productId:'',qty:1,price:''}];
+  const parties=[...S[col]].sort((a,b)=>String(a.name).localeCompare(b.name));
+  open(`<h2>${isS?'New sale':'New purchase'}</h2><form id="f-tx">
+  <div class="grid2"><div><label for="t-party">${isS?'Customer':'Supplier'}</label><select id="t-party"><option value="">${isS?'Walk-in customer (cash)':'Cash purchase (no supplier)'}</option>${parties.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>
+  <div><label for="t-date">Date</label><input id="t-date" type="date" value="${today()}" required></div></div>
+  ${isS?'':'<div class="grid2"><div><label for="t-bill">Supplier bill number (optional)</label><input id="t-bill"></div></div>'}
+  <div class="line lhead"><span>Product</span><span>Qty</span><span>${isS?'Selling price':'Purchase price'}</span><span style="text-align:right">Amount</span><span></span></div>
+  <div class="lines" id="lines"></div>
+  <button type="button" class="btn sm" data-a="add-line">+ Add another product</button>
+  <div class="grid2" style="margin-top:14px">${isS?`<div><label for="t-disc">Discount</label><div style="display:flex;gap:6px"><input id="t-disc" type="number" step="any" min="0" value="0"><select id="t-dtype" style="width:5.5em" aria-label="Discount type"><option value="amt">${esc(cur())}</option><option value="pct">%</option></select></div></div><div><label for="t-days">Credit time for this bill (days)</label><input id="t-days" type="number" min="0" step="1" value="${esc(set('days'))}"></div>`:''}
+  <div><label for="t-paid">Amount paid now (${esc(cur())})</label><input id="t-paid" type="number" step="any" min="0" value="0"></div></div>
+  <div class="note" id="tlate" hidden></div><div class="sum" id="tsum"></div>
+  <div class="btns" style="margin-top:14px"><button class="btn pri">${isS?'Save and make invoice':'Save purchase'}</button><button type="button" class="btn" data-a="close">Cancel</button></div><div class="err" id="err"></div></form>`);
+  if(pre&&pre.party)$('#t-party').value=pre.party;
+  partyPicked();drawLines();
+}
+function drawLines(){
+  const isS=ctx.open.t==='sale',ps=[...S.products].sort((a,b)=>String(a.name).localeCompare(b.name)),st=calc().stock;
+  $('#lines').innerHTML=lines.map((l,i)=>`<div class="line"><select data-i="${i}" data-f="productId" aria-label="Product"><option value="">Choose product…</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===l.productId?'selected':''}>${esc(p.name)}${isS?' ('+r2(st[p.id]||0)+' in stock)':''}</option>`).join('')}</select><input data-i="${i}" data-f="qty" type="number" step="any" min="0" value="${esc(l.qty)}" aria-label="Quantity"><input data-i="${i}" data-f="price" type="number" step="any" min="0" value="${esc(l.price)}" aria-label="Price"><span class="t" id="lt${i}"></span><button type="button" data-a="rm-line" data-i="${i}" aria-label="Remove">×</button></div>`).join('');
+  sumTx();
+}
+function partyPicked(){
+  if(ctx.open.t!=='sale')return;const c=byId('customers',$('#t-party').value),w=$('#tlate');
+  $('#t-days').value=c?custDays(c):(c===undefined&&!$('#t-party').value?0:set('days'));
+  const d=c&&dues()[c.id];w.hidden=!(d&&d.late.length);
+  if(d&&d.late.length)w.textContent=c.name+' is already '+d.maxLate+' days late paying '+money(d.lateAmt)+' ('+d.late.map(i=>i.no).join(', ')+').';
+}
+function sumTx(){
+  const isS=ctx.open.t==='sale';let sub=0;
+  lines.forEach((l,i)=>{const t=num(l.qty)*num(l.price);sub+=t;const e=$('#lt'+i);if(e)e.textContent=money(t)});
+  const dv=isS?num($('#t-disc').value):0,pct=isS&&$('#t-dtype').value==='pct',disc=r2(pct?sub*dv/100:dv),total=sub-disc;
+  if(isS&&!$('#t-party').value){$('#t-paid').value=r2(total);$('#t-paid').disabled=true}else if($('#t-paid').disabled){$('#t-paid').disabled=false;$('#t-paid').value=0}
+  const p=num($('#t-paid').value);
+  $('#tsum').innerHTML=`<div><span>Subtotal</span><span>${money(sub)}</span></div>${isS?`<div><span>Discount${pct?' ('+dv+'%)':''}</span><span>-${money(disc)}</span></div>`:''}<div class="big"><span>Total</span><span>${money(total)}</span></div><div><span>Paid now</span><span>${money(p)}</span></div><div><span>${isS?'Customer will owe':'You will owe'}</span><span class="${total-p>0.004?'due':'ok'}">${money(total-p)}</span></div>`;
+}
+function payForm(col,id){
+  const isC=col==='customers',p=byId(col,id);ctx.open={t:'pay',col,id};
+  open(`<h2>${isC?'Money received from':'Payment made to'} ${esc(p.name)}</h2><form id="f-pay">
+  <div class="grid2"><div><label for="y-amt">Amount (${esc(cur())})</label><input id="y-amt" type="number" step="any" min="0" required></div><div><label for="y-date">Date</label><input id="y-date" type="date" value="${today()}" required></div></div>
+  <div style="margin-bottom:12px"><label for="y-note">Note (cash, bank, cheque…)</label><input id="y-note"></div>
+  <div class="btns"><button class="btn pri">Save payment</button><button type="button" class="btn" data-a="ledger" data-v="${col}" data-id="${esc(id)}">Back</button></div><div class="err" id="err"></div></form>`);
+}
+function ledger(col,id){
+  const isC=col==='customers',p=byId(col,id);if(!p){close();return}
+  ctx.open={t:'ledger',col,id};
+  const rows=[];
+  if(num(p.opening))rows.push({d:'',what:'Opening balance',up:num(p.opening),down:0});
+  (isC?S.sales.filter(s=>s.customerId===id):S.purchases.filter(b=>b.supplierId===id)).forEach(x=>{rows.push({d:x.date,what:(isC?'Invoice ':'Purchase ')+x.no,up:num(x.total),down:0,act:isC?'view-sale':'view-buy',xid:x.id});if(num(x.paid))rows.push({d:x.date,what:'Paid with '+x.no,up:0,down:num(x.paid)})});
+  S.payments.filter(y=>y.partyId===id&&y.kind===(isC?'customer':'supplier')).forEach(y=>rows.push({d:y.date,what:'Payment'+(y.note?' · '+y.note:''),up:0,down:num(y.amount),pay:y.id}));
+  rows.sort((a,b)=>(a.d||'').localeCompare(b.d||''));let bal=0;
+  open(`<div class="bar"><div><h2 style="margin:0">${esc(p.name)}</h2><p>${esc([p.phone,p.address,isC?'Credit time '+custDays(p)+' days':''].filter(Boolean).join(' · '))}</p></div><div class="btns"><button class="btn pri" data-a="pay" data-v="${col}" data-id="${esc(id)}">${isC?'Receive payment':'Pay supplier'}</button><button class="btn" data-a="party" data-v="${col}" data-id="${esc(id)}">Edit</button></div></div>
+  ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Entry</th><th class="n">${isC?'Sold':'Bought'}</th><th class="n">Paid</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(r=>{bal+=r.up-r.down;return `<tr><td data-l="Date">${fdate(r.d)||'—'}</td><td data-l="Entry">${r.act?`<a href="#" data-a="${r.act}" data-id="${esc(r.xid)}">${esc(r.what)}</a>`:esc(r.what)}</td><td data-l="${isC?'Sold':'Bought'}" class="n">${r.up?money(r.up):''}</td><td data-l="Paid" class="n">${r.down?money(r.down):''}</td><td data-l="Balance" class="n">${money(bal)}</td><td>${r.pay?`<button class="btn sm warn" data-a="del" data-v="payments" data-id="${esc(r.pay)}">Remove</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No entries yet.</div>'}
+  ${isC&&dues()[id].late.length?`<div class="note" style="margin-top:12px">Late: ${money(dues()[id].lateAmt)} on ${esc(dues()[id].late.map(i=>i.no+' (due '+fdate(i.due)+')').join(', '))}. ${remindLink(p,dues()[id])?`<a href="${esc(remindLink(p,dues()[id]))}" target="_blank" rel="noopener">Send reminder on WhatsApp</a>`:''}</div>`:''}
+  <div class="sum"><div class="big"><span>${isC?'Owes you':'You owe'}</span><span class="${bal>0.004?'due':'ok'}">${money(bal)}</span></div></div>
+  <div class="btns" style="margin-top:14px"><button class="btn" data-a="close">Close</button></div>`);
+}
+function logoSvg(){return document.querySelector('.brand svg').outerHTML}
+function invoice(id){
+  const s=byId('sales',id);if(!s){close();return}ctx.open={t:'view-sale',id};
+  const c=byId('customers',s.customerId),sub=(s.items||[]).reduce((a,i)=>a+num(i.qty)*num(i.price),0),due=num(s.total)-num(s.paid);
+  const contact=[set('address'),set('phone')?'Phone: '+set('phone'):''].filter(Boolean).join(' · ');
+  open(`<div class="inv" id="inv"><div class="top"><div class="brand">${logoSvg()}<div><h1>${esc(bizName())}</h1><small>${esc(contact||'Wholesale and retail goods')}</small></div></div>
+  <div class="meta"><b>INVOICE</b>${esc(s.no)}<br>Date: ${fdate(s.date)}${c&&saleDays(s)?'<br>Credit time: '+saleDays(s)+' days':''}${c&&due>0.004&&saleDays(s)?'<br>Pay by: <b style="display:inline;font:inherit;color:#d9452f">'+fdate(addDays(s.date,saleDays(s)))+'</b>':''}</div></div>
+  <p style="margin:0 0 12px"><span class="muted">Bill to</span><br><b>${esc(c?c.name:'Walk-in customer')}</b>${c&&(c.phone||c.address)?'<br>'+esc([c.phone,c.address].filter(Boolean).join(' · ')):''}</p>
+  <div class="scroll"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${(s.items||[]).map(i=>`<tr><td>${esc(i.name)}</td><td class="n">${r2(num(i.qty))} ${esc(i.unit||'')}</td><td class="n">${money(num(i.price))}</td><td class="n">${money(num(i.qty)*num(i.price))}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sum"><div><span>Subtotal</span><span>${money(sub)}</span></div>${num(s.discount)?`<div><span>Discount${num(s.discPct)?' ('+num(s.discPct)+'%)':''}</span><span>-${money(num(s.discount))}</span></div>`:''}<div class="big"><span>Total</span><span>${money(s.total)}</span></div><div><span>Paid</span><span>${money(s.paid)}</span></div><div><span><b>Balance due</b></span><span><b>${money(due)}</b></span></div></div>
+  ${set('terms')?`<div class="terms">${esc(termsFor(c?saleDays(s):num(set('days'))))}</div>`:''}
+  <p class="muted" style="margin:10px 0 0;font-size:13px">${esc(set('footer'))}</p></div>
+  <div class="btns noprint"><button class="btn pri" data-a="share-jpg" data-id="${esc(id)}">Send as picture</button><button class="btn" data-a="jpg" data-id="${esc(id)}">Save JPG</button><button class="btn" data-a="print">Print</button><button class="btn" data-a="close">Close</button><button class="btn warn" data-a="del" data-v="sales" data-id="${esc(id)}">Delete sale</button></div><div class="err noprint" id="err"></div>`);
+}
+function purchaseView(id){
+  const b=byId('purchases',id);if(!b){close();return}ctx.open={t:'view-buy',id};const sp=byId('suppliers',b.supplierId);
+  open(`<h2>Purchase ${esc(b.no)}</h2><p class="muted">${fdate(b.date)} · ${esc(sp?sp.name:'Cash purchase')}${b.billNo?' · supplier bill '+esc(b.billNo):''}</p>
+  <div class="scroll"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${(b.items||[]).map(i=>`<tr><td>${esc(i.name)}</td><td class="n">${r2(num(i.qty))}</td><td class="n">${money(num(i.price))}</td><td class="n">${money(num(i.qty)*num(i.price))}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sum"><div class="big"><span>Total</span><span>${money(b.total)}</span></div><div><span>Paid</span><span>${money(b.paid)}</span></div><div><span>Still to pay</span><span>${money(num(b.total)-num(b.paid))}</span></div></div>
+  <div class="btns" style="margin-top:14px"><button class="btn" data-a="close">Close</button><button class="btn warn" data-a="del" data-v="purchases" data-id="${esc(id)}">Delete purchase</button></div><div class="err" id="err"></div>`);
+}
+function reopen(){
+  const o=ctx.open;if(!o||$('#ov').hidden)return;
+  if(o.t==='ledger')ledger(o.col,o.id);else if(o.t==='view-sale')invoice(o.id);else if(o.t==='view-buy')purchaseView(o.id);
+}
+
+/* ---------- invoice picture (JPG) ---------- */
+async function invoiceCanvas(id){
+  const s=byId('sales',id),c=byId('customers',s.customerId);
+  try{await Promise.all(['700 40px "Inter Tight"','400 24px Inter','700 24px Inter','400 26px "Noto Nastaliq Urdu"','700 26px "Noto Nastaliq Urdu"'].map(f=>document.fonts.load(f)))}catch(x){}
+  const W=1240,M=80,items=s.items||[],terms=termsFor(c?saleDays(s):num(set('days'))).split('\n').filter(x=>x.trim()),sd=c?saleDays(s):0;
+  const cv=document.createElement('canvas'),g=cv.getContext('2d');
+  const F=(w,sz,fam)=>g.font=`${w} ${sz}px ${fam||'Inter,Arial,sans-serif'}`;
+  const wrap=(t,maxW)=>{const out=[];let line='';String(t).split(' ').forEach(w=>{const tr=line?line+' '+w:w;if(g.measureText(tr).width>maxW&&line){out.push(line);line=w}else line=tr});out.push(line);return out};
+  F(400,26);const rows=items.map(i=>wrap(i.name,520));
+  const H=650+rows.reduce((a,r)=>a+r.length*34+26,0)+300+terms.length*62+120;
+  cv.width=W;cv.height=H;
+  g.fillStyle='#fff';g.fillRect(0,0,W,cv.height);
+  const T=(t,x,y,al,col)=>{g.textAlign=al||'left';g.fillStyle=col||'#10211b';g.fillText(t,x,y)};
+  // logo
+  g.fillStyle='#e6f5c8';g.beginPath();g.roundRect(M,70,110,110,24);g.fill();
+  g.fillStyle='#00634f';g.beginPath();g.roundRect(M+9,79,92,92,18);g.fill();
+  F(700,44,'"Inter Tight",Arial,sans-serif');T('JT',M+55,140,'center','#fff');
+  g.fillStyle='#e8b931';g.beginPath();g.roundRect(M+30,152,50,7,3.5);g.fill();
+  F(700,52,'"Inter Tight",Arial,sans-serif');T(bizName().toUpperCase(),M+140,122,'left','#00463c');
+  F(400,24);T([set('address'),set('phone')?'Phone: '+set('phone'):''].filter(Boolean).join('   |   ')||'Wholesale and retail goods',M+140,162,'left','#5b6d65');
+  F(700,40,'"Inter Tight",Arial,sans-serif');T('INVOICE',W-M,250,'right','#00463c');
+  const due=num(s.total)-num(s.paid);
+  F(400,24);T(String(s.no),W-M,290,'right');T('Date: '+fdate(s.date),W-M,324,'right');
+  if(sd){F(400,24);T('Credit time: '+sd+' days',W-M,358,'right')}
+  if(sd&&due>0.004){F(700,24);T('Pay by: '+fdate(addDays(s.date,sd)),W-M,392,'right','#d9452f')}
+  F(400,22);T('Bill to',M,250,'left','#5b6d65');F(700,30);T(c?c.name:'Walk-in customer',M,290);
+  F(400,24);if(c&&c.phone)T(c.phone,M,326);if(c&&c.address)T(c.address,M,358);
+  g.fillStyle='#00463c';g.fillRect(M,420,W-2*M,5);
+  let y=450;g.fillStyle='#eef4f0';g.fillRect(M,y,W-2*M,56);
+  F(700,22);const cx=[M+20,820,990,W-M-20];T('Item',cx[0],y+36,'left','#3d4f47');T('Qty',cx[1],y+36,'right','#3d4f47');T('Rate',cx[2],y+36,'right','#3d4f47');T('Amount',cx[3],y+36,'right','#3d4f47');
+  y+=56;
+  items.forEach((i,k)=>{const r=rows[k];F(400,26);r.forEach((ln,j)=>T(ln,cx[0],y+40+j*34));
+    T(r2(num(i.qty))+' '+(i.unit||''),cx[1],y+40,'right');T(money(num(i.price)),cx[2],y+40,'right');T(money(num(i.qty)*num(i.price)),cx[3],y+40,'right');
+    y+=r.length*34+26;g.fillStyle='#dfe6e1';g.fillRect(M,y,W-2*M,2)});
+  y+=20;const sub=items.reduce((a,i)=>a+num(i.qty)*num(i.price),0);
+  const line=(l,v,b,col)=>{F(b?700:400,b?32:26,b?'"Inter Tight",Arial,sans-serif':null);y+=b?52:42;T(l,840,y,'right',col);T(v,W-M-20,y,'right',col)};
+  line('Subtotal',money(sub));if(num(s.discount))line('Discount'+(num(s.discPct)?' ('+num(s.discPct)+'%)':''),'-'+money(num(s.discount)));line('Total',money(num(s.total)),1);line('Paid',money(num(s.paid)));line('Balance due',money(due),1,due>0.004?'#d9452f':'#00634f');
+  y+=50;
+  if(terms.length){g.setLineDash([8,6]);g.strokeStyle='#cfd8d2';g.lineWidth=2;g.beginPath();g.moveTo(M,y);g.lineTo(W-M,y);g.stroke();g.setLineDash([]);
+    g.direction='rtl';terms.forEach((t,k)=>{F(k?400:700,k?26:28,'"Noto Nastaliq Urdu","Noto Naskh Arabic",serif');y+=62;g.textAlign='right';g.fillStyle='#10211b';g.fillText(t,W-M,y)});g.direction='ltr'}
+  F(400,22);y+=70;T(set('footer'),M,y,'left','#5b6d65');
+  const out=document.createElement('canvas');out.width=W;out.height=Math.min(cv.height,y+70);out.getContext('2d').drawImage(cv,0,0);
+  return out;
+}
+const toBlob=cv=>new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));
+async function saveJpg(id,share){
+  const s=byId('sales',id),e=$('#err');e.textContent='Making picture…';
+  const blob=await toBlob(await invoiceCanvas(id)),name='Invoice-'+s.no+'.jpg';e.textContent='';
+  if(share){const f=new File([blob],name,{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name,text:bizName()+' invoice '+s.no})}catch(x){}return}
+    e.textContent='This phone cannot send pictures straight from the app, so the JPG was saved instead. Attach it in WhatsApp.'}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+}
+function backup(){
+  S.settings.lastBackup=Date.now();persist();
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='javed-traders-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);render();
+}
+async function restore(file){
+  const e=$('#err2');
+  try{const d=JSON.parse(await file.text());if(!d||!Array.isArray(d.products)||!Array.isArray(d.sales))throw 0;
+    if(!confirm('Replace everything on this phone with this backup ('+d.sales.length+' sales, '+d.products.length+' products)?'))return;
+    COLS.forEach(k=>S[k]=Array.isArray(d[k])?d[k]:[]);S.settings=d.settings||{};persist();render();$('#err2').textContent='Backup restored.'}
+  catch(x){e.textContent='That file is not a Javed Traders backup.'}
+}
+/* ---------- actions ---------- */
+async function guarded(fn){const e=$('#err');try{await fn()}catch(x){if(e)e.textContent='Could not save on this phone. Storage may be full.';return false}return true}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-a]');if(!t||t.tagName==='SELECT')return;
+  const a=t.dataset.a,v=t.dataset.v,id=t.dataset.id;
+  if(t.tagName==='A')e.preventDefault();
+  if(a==='tab'){tab=v;close();render();scrollTo(0,0)}
+  else if(a==='close')close();
+  else if(a==='product')productForm(id);
+  else if(a==='party')partyForm(v,id);
+  else if(a==='sale'||a==='buy')txForm(a);
+  else if(a==='ledger')ledger(v,id);
+  else if(a==='pay')payForm(v,id);
+  else if(a==='view-sale')invoice(id);
+  else if(a==='view-buy')purchaseView(id);
+  else if(a==='jpg')saveJpg(id,false);
+  else if(a==='share-jpg')saveJpg(id,true);
+  else if(a==='print')window.print();
+  else if(a==='backup')backup();
+  else if(a==='prices')pricesForm();
+  else if(a==='alerts-on')askAlerts();
+  else if(a==='alerts-test')notifyLate(true);
+  else if(a==='import')importOrder();
+  else if(a==='copy-link'){try{await navigator.clipboard.writeText(orderLink());$('#err').textContent='Link copied.'}catch(x){$('#err').textContent='Could not copy. Press and hold the link above to copy it.'}}
+  else if(a==='share-link'){const u=orderLink(),txt='Order from '+bizName()+' here: ';if(navigator.share){try{await navigator.share({title:bizName()+' order form',text:txt,url:u})}catch(x){}}else location.href='https://wa.me/?text='+encodeURIComponent(txt+u)}
+  else if(a==='add-line'){lines.push({productId:'',qty:1,price:''});drawLines()}
+  else if(a==='rm-line'){lines.splice(+t.dataset.i,1);if(!lines.length)lines.push({productId:'',qty:1,price:''});drawLines()}
+  else if(a==='del'){
+    if(armed!==t){armed=t;t.textContent='Tap again to delete';return}
+    const back=ctx.open&&ctx.open.t==='ledger'?ctx.open:null;
+    if(await guarded(()=>remove(v,id))){if(back)ledger(back.col,back.id);else close()}
+  }
+});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='yr'){ctx.year=t.value;render();return}
+  if(t.id==='restore'&&t.files[0]){restore(t.files[0]);t.value='';return}
+  if(t.dataset.f==='productId'){const l=lines[+t.dataset.i],p=byId('products',t.value);l.productId=t.value;if(p)l.price=ctx.open.t==='sale'?num(p.sell):num(p.buy);drawLines();return}
+  if(t.id==='t-party'){partyPicked();sumTx()}
+  if(t.id==='t-dtype')sumTx();
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.f==='qty'||t.dataset.f==='price'){lines[+t.dataset.i][t.dataset.f]=t.value;sumTx()}
+  else if(t.id==='t-disc'||t.id==='t-paid')sumTx();
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target.id,val=k=>$('#'+k).value.trim(),err=$('#err');
+  if(f==='f-settings'){if(await guarded(()=>saveSettings({...S.settings,name:val('s-name'),currency:val('s-cur')||'Rs',phone:val('s-phone'),whatsapp:val('s-wa').replace(/\D/g,''),address:val('s-addr'),days:num(val('s-days')),terms:$('#s-terms').value.trim(),footer:val('s-foot')})))err.textContent='Saved.';return}
+  if(f==='f-product'){const o=ctx.open,old=o.id?byId('products',o.id):null,buy=num(val('p-buy')),sell=num(val('p-sell'));if(await guarded(()=>save('products',o.id||newId(),{name:val('p-name'),unit:val('p-unit'),buy,sell,opening:num(val('p-open')),history:old?withHistory(old,buy,sell):[]})))close();return}
+  if(f==='f-prices'){let n=0;document.querySelectorAll('#f-prices tbody tr').forEach(tr=>{const [b,se]=tr.querySelectorAll('input'),p=byId('products',b.dataset.pid);if(!p)return;const buy=num(b.value),sell=num(se.value);if(buy!==num(p.buy)||sell!==num(p.sell)){p.history=withHistory(p,buy,sell);p.buy=buy;p.sell=sell;n++}});persist();close();render();return}
+  if(f==='f-party'){const o=ctx.open,pid=o.id||newId();if(await guarded(()=>save(o.col,pid,{...(o.id?byId(o.col,o.id):{}),name:val('c-name'),phone:val('c-phone'),address:val('c-addr'),opening:num(val('c-open')),...(o.col==='customers'?{days:Math.max(0,Math.round(num(val('c-days'))))}:{})})))o.id?ledger(o.col,pid):close();return}
+  if(f==='f-pay'){const o=ctx.open,amt=num(val('y-amt'));if(amt<=0){err.textContent='Enter an amount above zero.';return}
+    if(await guarded(()=>save('payments',newId(),{kind:o.col==='customers'?'customer':'supplier',partyId:o.id,amount:amt,date:val('y-date'),note:val('y-note')})))ledger(o.col,o.id);return}
+  if(f==='f-tx'){
+    const isS=ctx.open.t==='sale',items=[];
+    for(const l of lines){if(!l.productId)continue;const p=byId('products',l.productId);if(num(l.qty)<=0){err.textContent='Each product needs a quantity above zero.';return}items.push({productId:l.productId,name:p?p.name:'Item',unit:p?p.unit||'':'',qty:num(l.qty),price:num(l.price),cost:isS?num(p&&p.buy):num(l.price)})}
+    if(!items.length){err.textContent='Choose at least one product.';return}
+    const sub=items.reduce((a,i)=>a+i.qty*i.price,0),dv=isS?num(val('t-disc')):0,pct=isS&&$('#t-dtype').value==='pct'?dv:0,disc=isS?r2(pct?sub*dv/100:dv):0,total=r2(sub-disc),paid=num(val('t-paid'));
+    if(total<0){err.textContent='The discount is bigger than the bill.';return}
+    const id=newId(),no=isS?nextNo(S.sales,'JT-'):nextNo(S.purchases,'P-');
+    const rec=isS?{no,date:val('t-date'),customerId:val('t-party'),items,discount:disc,discPct:pct,days:val('t-party')?Math.max(0,Math.round(num(val('t-days')))):0,total,paid:r2(paid)}:{no,date:val('t-date'),supplierId:val('t-party'),billNo:val('t-bill'),items,total,paid:r2(paid)};
+    if(await guarded(()=>save(isS?'sales':'purchases',id,rec))){if(isS)invoice(id);else close()}
+  }
+});
+
+/* ---------- boot ---------- */
+load();render();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
+setTimeout(()=>notifyLate(false),1500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){render();notifyLate(false)}});
+}
+</script>
+</body>
+</html>
