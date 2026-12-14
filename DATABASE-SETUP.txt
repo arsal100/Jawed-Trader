@@ -3,7 +3,7 @@ JAVED TRADERS - ONLINE DATABASE SETUP (Firebase, free)
 Do this once on a computer. It takes about 10 minutes.
 
 1. Open https://console.firebase.google.com and sign in with your Gmail.
-2. Open your existing project (subtle-operation-tpd8p). Your account has reached its
+2. Open your project Javed-Trader-2026. Your account has reached its
    project limit, so Javed Traders shares this project. Its records are kept in a
    separate area called "jt_users", so they do not mix with your other app.
 3. Click "Build" > "Authentication". Under "Sign-in method", make sure

@@ -1,5 +1,5 @@
 // Javed Traders service worker: keeps the app working without internet.
-const VERSION = 'jt-v4';
+const VERSION = 'jt-v5';
 const CORE = ['./', './index.html', './order.html', './manifest.webmanifest', './firebase-config.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
